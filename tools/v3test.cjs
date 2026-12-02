@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await p.goto(BASE, { waitUntil: 'networkidle0' }); await p.evaluate(() => localStorage.clear()); await p.reload({ waitUntil: 'networkidle0' }); await sleep(700);
-  ok(await p.evaluate(() => !!document.querySelector('#v3floor') && /Этап 1 из 10/.test(document.querySelector('#btnQuest').textContent)), 'start: glowing chess floor + «Королевский поход»');
+  ok(await p.evaluate(() => !!document.querySelector('.lobby-banner') && /Этап 1 из 10/.test(document.querySelector('#btnQuest').textContent)), 'start: Royal Club lobby + «Королевский поход»');
   await p.screenshot({ path: OUT + 'v3-start.png' });
   await p.evaluate(() => document.querySelector('#btnQuest').click()); await sleep(400);
   ok(await p.evaluate(() => document.querySelectorAll('.v3q').length === 10 && document.querySelectorAll('.v3q.lock').length === 9), 'quest map: 10 stages, 9 locked');

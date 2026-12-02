@@ -45,15 +45,11 @@
     const s = load(LS_SAVE);
     $('#btnContinue').classList.toggle('hidden', !(s && !s.over && Array.isArray(s.moves)));
   }
-  $('#heroL').innerHTML = PC.svg('K', 'w'); $('#heroD').innerHTML = PC.svg('Q', 'b');
-  $('#heroL2').innerHTML = PC.svg('N', 'w'); $('#heroD2').innerHTML = PC.svg('B', 'b');
-  if (!['club', 'fairy', 'candy', 'marble', 'wood', 'neon', 'gold'].includes(settings.theme)) settings.theme = 'fairy';
-  ['#heroL', '#heroD', '#heroL2', '#heroD2'].forEach((s, i) => $(s).style.setProperty('--d', (-i * 0.9) + 's'));
+  if (!THEMES.some(([theme]) => theme === settings.theme)) settings.theme = 'club';
 
   function applySettings() {
     document.body.classList.toggle('club-low-motion', !settings.anim || !!settings.eco);
     board.className = 'theme-' + settings.theme + (settings.anim && !settings.eco ? ' anim' : '');
-    $('.hero').classList.toggle('anim', settings.anim && !settings.eco);
     $('#btnSound').textContent = settings.sound ? '🔊' : '🔇';
     A.enabled = settings.sound;
     A.configure(settings.effectsVolume ?? .55, settings.musicVolume ?? 0);
@@ -352,7 +348,7 @@
       if (k === 'sound' && settings.sound) { A.unlock(); A.play('select'); }
       if (G) renderMarks();
     }));
-    wireSegs((n, v) => { if (n === 'pieces') { settings.pieces = v; PC.style = v; saveSettings(); renderHeroes(); if (G) { renderPieces(); renderPanels(); } } });
+    wireSegs((n, v) => { if (n === 'pieces') { settings.pieces = v; PC.style = v; saveSettings(); if (G) { renderPieces(); renderPanels(); } } });
     for (const key of ['musicVolume', 'effectsVolume', 'videoVolume']) {
       $('#' + key).oninput = event => {
         settings[key] = Number(event.target.value);
@@ -661,19 +657,6 @@
     return { won: true, s, myMoves, par: Q.par, next: G.quest + 1 < QUESTS.length ? G.quest + 1 : null };
   }
   function refreshQuestBtn() { const b = $('#btnQuest'); if (b) b.querySelector('small').textContent = 'Этап ' + (qNext() + 1) + ' из 10 · ★ ' + qStars() + '/30'; }
-  // --- сцена титула: сияющая шахматная площадь в перспективе ---
-  function v3Floor() {
-    const hero = document.querySelector('.hero'); if (!hero) return; let cv = $('#v3floor'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'v3floor'; hero.insertBefore(cv, hero.firstChild); }
-    const w = hero.clientWidth, h = hero.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d * 0.75);
-    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); const H = h * 0.75, y0 = H * 0.2, cx = w / 2, N = 8;
-    const P = (u, v) => { const z = 1 + v * 2.2; return [cx + (u - 0.5) * w * 1.25 / z * 1.6, H - (H - y0) * (1 - 1 / z) * 1.45]; };
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = P(i / N, j / N), b = P((i + 1) / N, j / N), e = P((i + 1) / N, (j + 1) / N), f = P(i / N, (j + 1) / N); const dark = (i + j) % 2; const g = c.createLinearGradient(0, f[1], 0, a[1]); g.addColorStop(0, dark ? 'rgba(150,90,230,.55)' : 'rgba(255,240,200,.65)'); g.addColorStop(1, dark ? 'rgba(110,60,200,.9)' : 'rgba(255,250,235,.95)'); c.fillStyle = g; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]); c.lineTo(f[0], f[1]); c.closePath(); c.fill(); }
-    // золотая кайма
-    const l0 = P(0, 0), r0 = P(1, 0), r1 = P(1, 1), l1 = P(0, 1); c.strokeStyle = '#ffd25e'; c.lineWidth = 3; c.shadowColor = '#ffd25e'; c.shadowBlur = 12; c.beginPath(); c.moveTo(l0[0], l0[1]); c.lineTo(r0[0], r0[1]); c.lineTo(r1[0], r1[1]); c.lineTo(l1[0], l1[1]); c.closePath(); c.stroke(); c.shadowBlur = 0;
-    // туман вдали
-    const fg = c.createLinearGradient(0, l1[1] - 4, 0, l1[1] + H * 0.35); fg.addColorStop(0, 'rgba(255,230,255,.9)'); fg.addColorStop(1, 'rgba(255,230,255,0)'); c.fillStyle = fg; c.fillRect(0, l1[1] - 6, w, H * 0.35);
-  }
-
   // ================= v2: сказочный режим =================
   const LS_STATS = 'cq.stats.v1';
   const PUZZLES = ["6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1","1k6/ppp5/8/8/8/8/8/1K5R w - - 0 1","6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1","kr6/pp6/8/1N6/8/8/8/1K6 w - - 0 1","r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1","rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 1","k7/7R/8/8/8/8/8/6RK w - - 0 1","7k/R7/8/8/8/8/8/KR6 w - - 0 1","r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1","1k5r/8/8/8/8/8/PPP5/1K6 b - - 0 1","7k/8/5N2/8/8/8/7R/6K1 w - - 0 1","k7/8/2N5/8/8/8/R7/1K6 w - - 0 1","7k/8/6K1/8/8/8/8/Q7 w - - 0 1","k7/8/1K6/8/8/8/8/7Q w - - 0 1","4k3/R7/4K3/8/8/8/8/8 w - - 0 1","3k4/7R/3K4/8/8/8/8/8 w - - 0 1","8/8/8/8/8/5k2/4q3/6K1 b - - 0 1","8/8/8/8/8/2k5/3q4/1K6 b - - 0 1"];
@@ -758,10 +741,6 @@
     if (!settings.anim || settings.eco || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     for (let i = 0; i < 6; i++) setTimeout(() => sparks((Math.random() * 64) | 0, i % 2 ? '#ff7eb6' : '#ffd25e', 16), i * 140);
   }
-  function renderHeroes() {
-    $('#heroL').innerHTML = PC.svg('K', 'w'); $('#heroD').innerHTML = PC.svg('Q', 'b');
-    $('#heroL2').innerHTML = PC.svg('N', 'w'); $('#heroD2').innerHTML = PC.svg('B', 'b');
-  }
 
   const clubRewardsKey = 'cq.club.rewards.v1';
   const clubHistoryKey = 'cq.club.history.v1';
@@ -797,7 +776,24 @@
     const button = frame.querySelector('button');
     button.disabled = true;
     const key = R.videoKey(profile.id);
+    const bundled = document.querySelector('meta[name="royal-bundled-reward"]')?.content;
     let file;
+    if (bundled) {
+      if (!new URLSearchParams(location.search).has('android')) {
+        attachVideo(frame, key, bundled);
+        return;
+      }
+      try {
+        const response = await fetch(bundled);
+        if (!response.ok) throw new Error('Reward asset unavailable');
+        file = await response.blob();
+      } catch (_) {
+        if (button.isConnected) { button.disabled = false; toast('Не удалось открыть встроенное видео'); }
+        return;
+      }
+      if (button.isConnected) attachVideo(frame, key, file);
+      return;
+    }
     try { file = await R.videos.read(key); } catch (_) { /* Give the owner the import option. */ }
     if (!button.isConnected) return;
     if (!file) {
@@ -841,7 +837,7 @@
     video.addEventListener('volumechange', () => { settings.videoVolume = video.volume; saveSettings(); });
     video.addEventListener('error', () => { if (video.getAttribute('src')) toast('Устройство не смогло воспроизвести MP4'); });
     video.volume = settings.videoVolume ?? 1;
-    video.src = URL.createObjectURL(file);
+    video.src = typeof file === 'string' ? file : URL.createObjectURL(file);
     frame.querySelector('button').onclick = () => {
       if (video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); return; } catch (_) { /* Try the web API. */ } }
       const fail = () => toast('Полноэкранный режим доступен в элементах управления видео');
@@ -1061,7 +1057,7 @@
   applySettings(); refreshStart(); saveSettings();
   $('#btnPuzzle').onclick = () => { A.unlock(); startPuzzle(); };
   $('#btnHall').onclick = openHall; $('#btnQuest').onclick = () => { A.unlock(); openQuest(); };
-  refreshHall(); refreshQuestBtn(); setTimeout(v3Floor, 60); addEventListener('resize', () => setTimeout(v3Floor, 60));
+  refreshHall(); refreshQuestBtn();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !new URLSearchParams(location.search).has('android')) navigator.serviceWorker.register('service-worker.js').catch(() => { });
 
   // хук для автотестов

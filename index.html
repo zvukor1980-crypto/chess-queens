@@ -17,35 +17,48 @@
 <link rel="stylesheet" href="v2.css">
 <link rel="stylesheet" href="v3.css">
 <link rel="stylesheet" href="royal-club.css">
+<link rel="stylesheet" href="royal-menu.css">
 </head>
 <body>
 <div id="bg"><div class="orb sun"></div><div class="orb moon"></div><div class="stars"></div></div>
 
 <!-- Стартовый экран -->
-<section id="start" class="screen active">
-  <div class="start-inner">
-    <div class="logo-crown">♛</div>
-    <h1 class="title">SexyChess<br><span>Royal Club</span></h1>
-    <p class="subtitle">Шахматный клуб</p>
-    <div class="hero">
-      <div class="hero-glow l"></div><div class="hero-glow d"></div>
-      <div class="hero-piece hp1" id="heroL"></div>
-      <div class="hero-piece hp2" id="heroD"></div>
-      <div class="hero-piece hp3" id="heroL2"></div>
-      <div class="hero-piece hp4" id="heroD2"></div>
-    </div>
-    <div class="start-btns">
-      <button class="btn gold hidden" id="btnContinue">▶ Продолжить партию</button>
-      <button class="btn v3quest" id="btnQuest">🏰 Королевский поход<small>Этап 1 из 10</small></button>
-      <button class="btn primary" id="btnNew">♛ Новая игра</button>
-      <div class="v2duo"><button class="btn glass" id="btnPuzzle">🧩 Задача дня</button><button class="btn glass" id="btnHall">👑 Зал славы</button></div>
+<section id="start" class="screen active" aria-labelledby="lobbyTitle">
+  <main class="royal-lobby">
+    <header class="lobby-bar">
+      <img src="icons/icon-192.png" width="38" height="38" alt="">
+      <span>ROYAL CLUB</span>
+      <button type="button" id="btnSettingsStart" class="lobby-settings">Настройки</button>
+    </header>
+    <section class="lobby-banner">
+      <div class="lobby-banner-content">
+        <h1 id="lobbyTitle">SexyChess<span>Royal Club</span></h1>
+        <div class="lobby-actions">
+          <button type="button" id="btnContinue" class="lobby-continue hidden">Продолжить партию</button>
+          <button type="button" id="btnNew" class="lobby-play">Новая партия <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+    <section class="lobby-section" aria-labelledby="lobbyClub">
+      <h2 id="lobbyClub">Клуб</h2>
+      <div class="lobby-grid">
+        <button type="button" id="btnClub" class="lobby-card"><span aria-hidden="true">♛</span>Соперницы</button>
+        <button type="button" id="btnRewards" class="lobby-card"><span aria-hidden="true">▶</span>Видеонаграды</button>
+        <button type="button" id="btnClubHistory" class="lobby-card"><span aria-hidden="true">≡</span>История партий</button>
+      </div>
+    </section>
+    <section class="lobby-section" aria-labelledby="lobbyExtra">
+      <h2 id="lobbyExtra">Режимы и достижения</h2>
+      <div class="lobby-list">
+        <button type="button" id="btnQuest"><span>Королевский поход</span><small>Этап 1 из 10</small></button>
+        <button type="button" id="btnPuzzle"><span>Задача дня</span><span class="lobby-arrow" aria-hidden="true">›</span></button>
+        <button type="button" id="btnHall"><span>Зал славы</span><span class="lobby-arrow" aria-hidden="true">›</span></button>
+      </div>
       <div class="v2hall" id="v2hall"></div>
-      <div class="v2duo"><button class="btn glass" id="btnClub">Соперницы</button><button class="btn glass" id="btnRewards">Награды</button></div>
-      <button class="btn glass" id="btnClubHistory">История клуба</button>
-      <button class="btn glass" id="btnSettingsStart">⚙ Настройки</button>
-    </div>
-  </div>
+    </section>
+  </main>
 </section>
+
 
 <!-- Игровой экран -->
 <section id="game" class="screen">

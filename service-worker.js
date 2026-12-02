@@ -1,10 +1,10 @@
 const PREFIX = 'cq-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + 'v9-royal-club';
+const CACHE = PREFIX + 'v10-royal-lobby';
 const portraits = ['aida','amara','mina','astrid','lucia','tara','samira','erin','keiko','beatriz']
   .flatMap(id => [0,1,2,3].map(outfit => './club/' + id + '-' + outfit + '.webp'));
-const ASSETS = ['./', './index.html', './style.css', './v2.css', './v3.css', './royal-club.css', './pieces.js',
+const ASSETS = ['./', './index.html', './style.css', './v2.css', './v3.css', './royal-club.css', './royal-menu.css', './pieces.js',
   './chess.js', './engine.js', './engine-worker.js', './audio.js', './app.js', './royal-club.js', './royal-engine.js',
-  './stockfish/stockfish-19-lite-single.js', './stockfish/stockfish-19-lite-single.wasm', './club/room.webp',
+  './stockfish/stockfish-19-lite-single.js', './stockfish/stockfish-19-lite-single.wasm', './club/room.webp', './club/lobby.webp',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/favicon-32.png', ...portraits];
 const paths = new Set(ASSETS.map(path => new URL(path, self.registration.scope).pathname));

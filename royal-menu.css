@@ -1,0 +1,78 @@
+#start {
+  display: none;
+  background: radial-gradient(ellipse at 70% 0%, #20322a, transparent 60%), #0d1512;
+  overflow: auto;
+  justify-content: flex-start;
+  color: #f2eae0;
+}
+#start.active { display: flex; }
+.royal-lobby { width: min(100%, 850px); margin: 0 auto; padding: 0 14px 26px; }
+.lobby-bar {
+  min-height: 64px; display: flex; align-items: center; gap: 12px;
+  color: #d9c39c; font: 600 11px/1.2 system-ui, sans-serif; letter-spacing: .22em;
+}
+.lobby-bar img { border-radius: 9px; }
+.lobby-settings {
+  margin-left: auto; min-height: 44px; padding: 0 13px; border: 1px solid #a38e653d;
+  border-radius: 10px; color: #dfd4c1; font: 500 13px/1 system-ui, sans-serif;
+}
+.lobby-banner {
+  display: flex; align-items: end; position: relative; overflow: hidden; isolation: isolate;
+  min-height: clamp(265px, 50vw, 405px); padding: clamp(20px, 5vw, 42px);
+  border: 1px solid #a58b5b80; border-radius: 21px;
+  background: #271f16 url('club/lobby.webp') 58% 50% / cover no-repeat;
+  box-shadow: 0 24px 56px #0005;
+}
+.lobby-banner::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #101812ec, #10181282 48%, transparent 89%), linear-gradient(0deg, #101812be, transparent 65%);
+}
+#lobbyTitle {
+  margin: 0 0 24px; font: 500 clamp(43px, 9vw, 84px)/.88 Georgia, serif;
+  letter-spacing: -.055em; color: #fff6df; text-shadow: 0 2px 18px #000a;
+}
+#lobbyTitle span {
+  display: block; margin: 12px 0 0;
+  font: 500 clamp(17px, 3.6vw, 27px)/1 Georgia, serif;
+  letter-spacing: .13em; color: #e8d0a3;
+}
+.lobby-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lobby-actions button {
+  min-height: 46px; border-radius: 9px; padding: 0 16px;
+  font: 650 14px/1.2 system-ui, sans-serif;
+}
+.lobby-play {
+  display: flex; align-items: center; gap: 17px; color: #201810;
+  background: linear-gradient(110deg, #f6dfab, #caa571);
+}
+.lobby-continue { background: #e6ce9e; color: #201810; }
+.lobby-continue:not(.hidden) + .lobby-play { background: #1a241ecf; color: #f4e6cb; border: 1px solid #bc9e6c82; }
+.lobby-section { margin-top: 21px; }
+.lobby-section h2 { margin: 0 0 9px; color: #e7d6b9; font: 400 20px/1.15 Georgia, serif; }
+.lobby-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.lobby-grid button, .lobby-list {
+  border: 1px solid #ac92643d; border-radius: 12px; background: #18251f;
+}
+.lobby-card {
+  min-height: 73px; padding: 9px 5px; color: #f3e4ca; font: 600 clamp(11px, 2.6vw, 14px)/1.16 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.lobby-card span { display: block; margin-bottom: 5px; font: 400 22px/1 Georgia, serif; color: #d6b883; }
+.lobby-list button {
+  display: flex; width: 100%; align-items: center; justify-content: space-between;
+  gap: 9px; min-height: 44px; padding: 7px 12px; text-align: left; color: #e9ddc9;
+  font: 550 13px/1.2 system-ui, sans-serif;
+}
+.lobby-list button + button { border-top: 1px solid #ac926429; }
+.lobby-list small { font-size: 11px; color: #d2ba91; text-align: right; }
+.lobby-arrow { font-size: 21px; color: #c8a878; }
+.royal-lobby .v2hall { margin: 10px 0 0; justify-content: flex-start; }
+.royal-lobby button:focus-visible { outline: 2px solid #f4cc80; outline-offset: 3px; }
+@media (max-width: 360px) {
+  .royal-lobby { padding-inline: 7px; }
+  .lobby-banner { padding: 17px; }
+}
+@media (hover: hover) {
+  .lobby-card:hover, .lobby-list button:hover, .lobby-settings:hover { background: #28392f; }
+  .lobby-play:hover { filter: brightness(1.08); }
+}
