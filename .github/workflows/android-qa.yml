@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/android-chess-qa-20261122
+      - codex/sexychess-royal-club
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,9 +42,17 @@ jobs:
           npm install --no-save --no-audit --no-fund puppeteer-core@24
           python3 -m http.server 6720 >/tmp/chess-queens-server.log 2>&1 &
           sleep 2
-          CHROME_BIN="$(command -v google-chrome || command -v chromium)" node tools/mobile-qa.cjs
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node tools/mobile-qa.cjs
+          node tools/royal-qa.cjs
       - name: Build offline Android APK
-        run: bash android/build-apk.sh
+        run: |
+          if [[ "$GITHUB_REF_NAME" == codex/sexychess-royal-club ]]; then
+            export ROYAL_REWARD_FILE="$RUNNER_TEMP/royal-reward.mp4"
+            curl --fail --silent --show-error --location --retry 3 https://chess-queens-royal.vercel.app/private-media/reward.mp4 -o "$ROYAL_REWARD_FILE"
+            echo "fcedcec19520c2cf1fa382f089faded7c4390ecc9e8a0d0a04fde4ec27f336be  $ROYAL_REWARD_FILE" | sha256sum --check
+          fi
+          bash android/build-apk.sh
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
@@ -63,8 +72,12 @@ jobs:
           script: |
             adb install -r build/ChessQueens-Android-debug.apk
             adb shell am start -n com.alexei.chessqueens/.MainActivity --ez qa_board true
-            sleep 18
+            sleep 8
             adb exec-out screencap -p > shots/android-apk-emulator.png
+            if [[ "$GITHUB_REF_NAME" == codex/sexychess-royal-club ]]; then
+              adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof -s com.alexei.chessqueens | tr -d '\r')
+              node tools/android-reward-qa.cjs
+            fi
       - name: Upload original QA screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -72,5 +85,6 @@ jobs:
           name: ChessQueens-QA-Screenshots
           path: |
             shots/mobile-game-390x844.png
+            shots/royal-*.png
             shots/android-apk-emulator.png
           if-no-files-found: warn

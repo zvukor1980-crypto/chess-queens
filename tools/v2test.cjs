@@ -5,7 +5,7 @@ const OUT = __dirname + '/../shots/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m); if (!c) fails++; };
 (async () => {
-  const b = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox'] });
+  const b = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, headless: 'new', args: ['--no-sandbox'] });
   const p = await b.newPage(); await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   const oldSave = { mode: 'ai', human: 0, level: 'easy', timer: 0, clocks: [0, 0], moves: ['e2e4', 'e7e5', 'g1f3'], over: null, flipped: false };
@@ -14,7 +14,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
     localStorage.setItem('cq.save.v1', JSON.stringify(s)); }, oldSave);
   await p.goto(BASE, { waitUntil: 'networkidle0' }); await sleep(800);
   ok(await p.evaluate(() => !document.querySelector('#btnContinue').classList.contains('hidden')), 'old saved game offered (Продолжить)');
-  ok(await p.evaluate(() => __cq.settings.theme === 'fairy' && __cq.settings.pieces === 'hero' && __cq.settings.sound === false), 'old settings kept, new fairy look switched on once');
+  ok(await p.evaluate(() => __cq.settings.theme === 'club' && __cq.settings.pieces === 'classic' && __cq.settings.sound === false), 'old settings kept, Royal Club look switched on once');
   await p.screenshot({ path: OUT + 'v2-start.png' });
   await p.tap('#btnContinue'); await sleep(900);
   ok(await p.evaluate(() => __cq.G.moves.length >= 3 && __cq.at('f3') === 'Nw'), 'old game resumed (3 moves, knight on f3)');
@@ -62,3 +62,4 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '  ✔ ' : '  ✘ ') + m)
   ok(errs.length === 0, 'no JS errors ' + errs.join(' | '));
   await b.close(); console.log(fails ? 'V2 FAILED: ' + fails : 'V2 ALL PASSED'); process.exitCode = fails ? 1 : 0;
 })().catch(e => { console.error(e); process.exit(1); });
+

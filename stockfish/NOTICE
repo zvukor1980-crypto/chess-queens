@@ -1,0 +1,4 @@
+Stockfish 19 Lite single-threaded browser build, unmodified from Stockfish.js v19.0.1.
+License: GPL version 3 (see COPYING).
+Corresponding source and build instructions: https://github.com/nmrugg/stockfish.js/tree/v19.0.1
+Upstream release: https://github.com/nmrugg/stockfish.js/releases/tag/v19.0.1

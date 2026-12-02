@@ -4,8 +4,10 @@
   const $ = s => document.querySelector(s);
   const C = window.Chess, A = window.CQAudio, PC = window.CQPieces;
   const LS_SET = 'cq.settings.v1', LS_SAVE = 'cq.save.v1';
-  const LEVELS = { easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' };
-  const THEMES = [['fairy', 'Сказка'], ['candy', 'Карамель'], ['marble', 'Мрамор'], ['wood', 'Дерево'], ['neon', 'Неон'], ['gold', 'Золото']];
+  const R = window.RoyalClub;
+  const LEVELS = Object.assign({ easy: 'Лёгкий', medium: 'Средний', hard: 'Сложный' },
+    Object.fromEntries(R.levels.map((label, i) => [String(i + 1), label])));
+  const THEMES = [['club', 'Royal Club'], ['fairy', 'Сказка'], ['candy', 'Карамель'], ['marble', 'Мрамор'], ['wood', 'Дерево'], ['neon', 'Неон'], ['gold', 'Золото']];
   const SIDE = ['Свет ☀', 'Тьма ☾'];
   const LETTER = ' PNBRQK';
 
@@ -17,6 +19,7 @@
   // v2: один раз включаем новое сказочное оформление (его можно вернуть в настройках)
   if (!settings.v2) { settings.v2 = 1; settings.theme = 'fairy'; settings.pieces = 'hero'; }
   if (!['hero', 'classic'].includes(settings.pieces)) settings.pieces = 'hero';
+  if (!settings.royal) { settings.royal = 1; settings.theme = 'club'; settings.pieces = 'classic'; }
   PC.style = settings.pieces;
   const saveSettings = () => store(LS_SET, settings);
   A.enabled = settings.sound;
@@ -36,22 +39,20 @@
   // ---------- экраны ----------
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-    if (id === 'start') refreshStart();
+    if (id === 'start') { releaseVideo($('#clubFrame')); delete $('#clubFrame').dataset.state; refreshStart(); }
   }
   function refreshStart() {
     const s = load(LS_SAVE);
     $('#btnContinue').classList.toggle('hidden', !(s && !s.over && Array.isArray(s.moves)));
   }
-  $('#heroL').innerHTML = PC.svg('K', 'w'); $('#heroD').innerHTML = PC.svg('Q', 'b');
-  $('#heroL2').innerHTML = PC.svg('N', 'w'); $('#heroD2').innerHTML = PC.svg('B', 'b');
-  if (!['fairy', 'candy', 'marble', 'wood', 'neon', 'gold'].includes(settings.theme)) settings.theme = 'fairy';
-  ['#heroL', '#heroD', '#heroL2', '#heroD2'].forEach((s, i) => $(s).style.setProperty('--d', (-i * 0.9) + 's'));
+  if (!THEMES.some(([theme]) => theme === settings.theme)) settings.theme = 'club';
 
   function applySettings() {
-    board.className = 'theme-' + settings.theme + (settings.anim ? ' anim' : '');
-    $('.hero').classList.toggle('anim', settings.anim);
+    document.body.classList.toggle('club-low-motion', !settings.anim || !!settings.eco);
+    board.className = 'theme-' + settings.theme + (settings.anim && !settings.eco ? ' anim' : '');
     $('#btnSound').textContent = settings.sound ? '🔊' : '🔇';
     A.enabled = settings.sound;
+    A.configure(settings.effectsVolume ?? .55, settings.musicVolume ?? 0);
   }
 
   // ---------- геометрия ----------
@@ -133,7 +134,7 @@
       el.classList.toggle('active', !!G && !G.over && chess.turn === side);
       el.querySelector('.avatar').innerHTML = PC.svg('K', side ? 'b' : 'w');
       let name = SIDE[side];
-      if (G && G.mode === 'ai') name = side === G.human ? 'Вы · ' + SIDE[side] : 'Компьютер · ' + LEVELS[G.level];
+      if (G && G.mode === 'ai') name = side === G.human ? 'Вы · ' + SIDE[side] : R.opponent(G.opponent).name + ' · ' + LEVELS[G.level];
       if (G && G.mode === 'puzzle') name = side === G.human ? 'Вы · ' + SIDE[side] : SIDE[side];
       el.querySelector('.pname').textContent = name;
       let tray = '';
@@ -156,6 +157,7 @@
       st.textContent = txt;
     });
     renderClocks();
+    renderClub();
   }
   const fmt = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   function renderClocks() {
@@ -190,7 +192,8 @@
     applySettings(); renderSquares(); renderPieces(); renderMarks(); renderPanels(); renderHistory(); renderMode(); updateButtons();
   }
   function updateButtons() {
-    $('#btnUndo').disabled = !G || !chess.moveList.length || G.mode === 'puzzle';
+    $('#btnResign').disabled = !G || !!G.over || G.mode === 'puzzle' || !G.moves.length;
+    $('#btnUndo').disabled = !G || G.over || !chess.moveList.length || G.mode === 'puzzle';
     $('#btnHint').disabled = !G || !!G.over;
   }
 
@@ -247,6 +250,7 @@
 
   // ---------- конфетти ----------
   function confetti(winner) {
+    if (!settings.anim || settings.eco || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const cv = $('#confetti'), ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; ctx.scale(dpr, dpr);
     const cols = winner === 'b' ? ['#c084fc', '#a855f7', '#f472b6', '#e11d48', '#fff', '#67e8f9'] : ['#ffd25e', '#f59e0b', '#fff4c2', '#fb7185', '#fff', '#fde047'];
@@ -276,9 +280,11 @@
   }
   const modal = $('#modal'), sheet = $('#sheet');
   function openModal(html, center) {
+    releaseVideo(sheet);
+    modal.classList.remove('reward-result');
     sheet.innerHTML = html; modal.classList.toggle('center', !!center); modal.classList.remove('hidden');
   }
-  function closeModal() { modal.classList.add('hidden'); sheet.innerHTML = ''; }
+  function closeModal() { releaseVideo(sheet); modal.classList.add('hidden'); sheet.innerHTML = ''; }
   const isModalOpen = () => !modal.classList.contains('hidden');
   modal.addEventListener('click', e => { if (e.target === modal && modal.dataset.dismiss !== 'no') closeModal(); });
 
@@ -307,14 +313,19 @@
     openModal(`<h2>Новая партия</h2>
       <div class="field"><label>Режим</label>${segHtml('mode', [['ai', '🤖 С компьютером'], ['pvp', '👭 Вдвоём']], L.mode)}</div>
       <div class="field ai-only"><label>Играть за</label>${segHtml('color', [['w', '☀ Свет'], ['b', '☾ Тьму'], ['r', '🎲 Случайно']], L.color)}</div>
-      <div class="field ai-only"><label>Сложность</label>${segHtml('level', [['easy', 'Лёгкий'], ['medium', 'Средний'], ['hard', 'Сложный']], L.level)}</div>
+      <div class="field ai-only"><button type="button" class="btn glass small" id="chooseOpponent">Соперница · ${R.featuredOpponent(settings.opponent).name}</button></div>
+      <div class="field ai-only"><label>Сложность</label><select id="clubLevel" class="club-select" aria-label="Сложность">${R.levels.map((name, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + name + '</option>').join('')}</select></div>
       <div class="field"><label>Время на партию</label>${segHtml('timer', [[0, 'Без часов'], [5, '5 мин'], [10, '10 мин']], L.timer)}</div>
       <div class="field"><label>Доска</label>${themeHtml(settings.theme)}</div>
       <div class="actions"><button class="btn primary" id="goStart">♛ Начать партию</button><button class="btn glass small" id="goCancel">Отмена</button></div>`);
+    const select = $('#clubLevel');
+    select.value = ({ easy: '1', medium: '4', hard: '7' })[L.level] || L.level || '4';
+    select.onchange = () => { L.level = select.value; saveSettings(); };
+    $('#chooseOpponent').onclick = () => openClub(openNewGame);
     const upd = () => sheet.querySelectorAll('.ai-only').forEach(x => x.classList.toggle('hidden', L.mode !== 'ai'));
     upd();
     wireSegs((n, v) => { L[n] = n === 'timer' ? +v : v; saveSettings(); upd(); });
-    $('#goStart').onclick = () => { A.unlock(); closeModal(); startGame(L); };
+    $('#goStart').onclick = () => { A.unlock(); closeModal(); startGame({ ...L, level: select.value }); };
     $('#goCancel').onclick = closeModal;
   }
   function toggleRow(key, label) {
@@ -324,15 +335,33 @@
     modal.dataset.dismiss = '';
     openModal(`<h2>Настройки</h2>
       ${toggleRow('sound', '🔊 Звук')}${toggleRow('hints', '• Показывать возможные ходы')}${toggleRow('anim', '✨ Анимация фигур')}${toggleRow('autoFlip', '⇅ Авто-поворот доски (вдвоём)')}
+      ${toggleRow('vibrate', 'Вибрация при взятии и шахе')}${toggleRow('eco', 'Энергосбережение')}
+      ${document.fullscreenEnabled ? '<button class="btn glass small" id="clubFullscreen">Полноэкранный режим</button>' : ''}
+      <div class="field"><label for="musicVolume">Музыка</label><input id="musicVolume" type="range" min="0" max="1" step=".05" value="${settings.musicVolume ?? 0}"></div>
+      <div class="field"><label for="effectsVolume">Эффекты</label><input id="effectsVolume" type="range" min="0" max="1" step=".05" value="${settings.effectsVolume ?? .55}"></div>
+      <div class="field"><label for="videoVolume">Видео</label><input id="videoVolume" type="range" min="0" max="1" step=".05" value="${settings.videoVolume ?? 1}"></div>
       <div class="field" style="margin-top:14px"><label>Фигуры</label>${segHtml('pieces', [['hero', '👸 Героини'], ['classic', '♞ Классика']], settings.pieces)}</div>
       <div class="field"><label>Тема доски</label>${themeHtml(settings.theme)}</div>
+      <div class="actions"><button class="btn glass small" id="clubExport">Экспорт прогресса</button><button class="btn glass small" id="clubImport">Импорт прогресса</button><input type="file" accept=".json,application/json" id="clubBackup" hidden></div>
       <div class="actions"><button class="btn primary" id="setDone">Готово</button></div>`);
     sheet.querySelectorAll('.toggle').forEach(t => t.addEventListener('click', () => {
       const k = t.dataset.key; settings[k] = !settings[k]; t.classList.toggle('on', settings[k]); saveSettings(); applySettings();
       if (k === 'sound' && settings.sound) { A.unlock(); A.play('select'); }
       if (G) renderMarks();
     }));
-    wireSegs((n, v) => { if (n === 'pieces') { settings.pieces = v; PC.style = v; saveSettings(); renderHeroes(); if (G) { renderPieces(); renderPanels(); } } });
+    wireSegs((n, v) => { if (n === 'pieces') { settings.pieces = v; PC.style = v; saveSettings(); if (G) { renderPieces(); renderPanels(); } } });
+    for (const key of ['musicVolume', 'effectsVolume', 'videoVolume']) {
+      $('#' + key).oninput = event => {
+        settings[key] = Number(event.target.value);
+        A.unlock(); applySettings(); saveSettings();
+      };
+    }
+    const fullscreen = $('#clubFullscreen');
+    if (fullscreen) fullscreen.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('Полный экран недоступен'));
+    $('#clubExport').onclick = exportClub;
+    const backup = $('#clubBackup');
+    $('#clubImport').onclick = () => backup.click();
+    backup.onchange = () => { if (backup.files[0]) importClub(backup.files[0]); };
     $('#setDone').onclick = closeModal;
   }
   function openMenu() {
@@ -350,20 +379,25 @@
     if (drawClaim) $('#mClaim').onclick = () => { closeModal(); finishGame({ over: true, result: 'd', reason: drawClaim }); };
     $('#mNew').onclick = openNewGame;
     $('#mSettings').onclick = openSettings;
-    $('#mHome').onclick = () => { closeModal(); cancelEngine(); saveGame(); showScreen('start'); };
-    if (canResign) $('#mResign').onclick = () => {
+    $('#mHome').onclick = goHome;
+    if (canResign) $('#mResign').onclick = confirmResign;
+  }
+  function goHome() { closeModal(); cancelEngine(); saveGame(); showScreen('start'); }
+  function confirmResign() {
       openModal(`<h2>Сдаться?</h2><p class="result-sub">Партия будет засчитана как поражение.</p>
         <div class="actions"><button class="btn primary" id="rYes">🏳 Да, сдаюсь</button><button class="btn glass small" id="rNo">Играть дальше</button></div>`, true);
       $('#rYes').onclick = () => { closeModal(); const loser = G.mode === 'ai' ? G.human : chess.turn; finishGame({ over: true, result: loser ? 'w' : 'b', reason: 'resign' }); };
       $('#rNo').onclick = closeModal;
-    };
   }
 
   // ---------- партия ----------
   function startGame(o) {
     cancelEngine();
+    releaseVideo($('#clubFrame'));
+    delete $('#clubFrame').dataset.state;
     const human = o.color === 'r' ? (Math.random() < .5 ? 0 : 1) : (o.color === 'b' ? 1 : 0);
-    G = { mode: o.mode, human, level: o.level, timer: +o.timer || 0, clocks: [o.timer * 60000, o.timer * 60000], moves: [], over: null };
+    G = { mode: o.mode, human, level: o.level, timer: +o.timer || 0, clocks: [(+o.timer || 0) * 60000, (+o.timer || 0) * 60000], moves: [], over: null,
+      opponent: R.featuredOpponent(o.opponent || settings.opponent).id, started: Date.now(), chat: [] };
     if (o.fen) { G.fen = o.fen; G.quest = o.quest; G.help = 0; }
     chess = new C(); if (o.fen) chess.load(o.fen); selected = -1; hint = null; promoMoves = null; hidePromo();
     flipped = G.mode === 'ai' && human === 1;
@@ -427,12 +461,18 @@
     chess.play(m); G.moves.push(chess.uci(m));
     animateMove(m);
     const st = chess.status();
+    if (settings.vibrate && (st.check || m.captured)) navigator.vibrate?.(25);
+    if (G.mode === 'ai' && !st.over) {
+      const opponent = R.opponent(G.opponent);
+      if (st.check) addClubLine(opponent.check);
+      else if ((m.piece >> 3) === G.human && (m.captured || m.promo)) addClubLine(opponent.move);
+    }
     if (!st.over || st.reason !== 'mate') {
       if (m.promo) A.play('promote'); else if (m.flags & (C.F_OO | C.F_OOO)) A.play('castle'); else A.play(m.captured ? 'capture' : 'move');
       if (st.check) setTimeout(() => A.play('check'), 140);
     } else A.play(m.captured ? 'capture' : 'move');
     renderMarks(); renderPanels(); renderHistory(); updateButtons();
-    if (settings.anim) setTimeout(() => sparks(m.to, (m.piece >> 3) ? '#d8b4fe' : '#fff1a8', 6), 280);
+    if (settings.anim && !settings.eco) setTimeout(() => sparks(m.to, (m.piece >> 3) ? '#d8b4fe' : '#fff1a8', 6), 280);
     if (G.mode === 'puzzle') { puzzleAfterMove(st); return; }
     if (st.over) finishGame(st);
     else {
@@ -445,10 +485,15 @@
   const REASONS = { mate: 'Мат', stalemate: 'Пат — ходить некуда', material: 'Недостаточно материала для мата', fifty: 'Правило 50 ходов',
     repetition: 'Троекратное повторение позиции', time: 'Время вышло', resign: 'Соперник сдался', timeDraw: 'Время вышло, но мат поставить нечем' };
   function finishGame(st) {
+    if (G.over) return;
     G.over = { result: st.result, reason: st.reason };
-    thinking = false; deselect(); saveGame(); const rec = recordResult(st);
+    finishClub(st);
+    const finished = G;
+    cancelEngine(); deselect(); const rec = recordResult(st); saveGame();
     const humanWon0 = G.mode === 'ai' && st.result !== 'd' && ((st.result === 'w') === (G.human === 0)); const qr = questFinish(st, humanWon0);
     renderMarks(); renderPanels(); updateButtons();
+    const rewardWon = R.isWin(G, st) && $('#game').classList.contains('active');
+    if (rewardWon) void openVideo($('#clubFrame'), R.opponent(G.opponent), true);
     const humanWon = G.mode === 'ai' && st.result !== 'd' && ((st.result === 'w') === (G.human === 0));
     const humanLost = G.mode === 'ai' && st.result !== 'd' && !humanWon;
     if (st.reason === 'mate') { confetti(st.result); setTimeout(() => A.play(humanLost ? 'lose' : 'win'), 250); }
@@ -467,15 +512,17 @@
     const wc = st.result === 'b' ? 'b' : 'w';
     const pcs = st.result === 'd' ? PC.svg('K', 'w') + '</div><div>' + PC.svg('K', 'b') : PC.svg('K', wc) + '</div><div>' + PC.svg('Q', wc);
     setTimeout(() => {
+      if (G !== finished || G.over?.result !== st.result || !$('#game').classList.contains('active')) return;
       modal.dataset.dismiss = '';
       const qx = qr && qr.won ? `<div class="v3stars">${[0, 1, 2].map(k => `<i class="${k < qr.s ? 'on' : ''}" style="animation-delay:${.3 + k * .25}s">★</i>`).join('')}</div><p class="result-sub">Этап «${QUESTS[G.quest].n}» пройден за ${qr.myMoves} ход. (цель ${qr.par})${G.help ? ' · с подсказками' : ''}</p>` : qr ? '<p class="result-sub">Этап не пройден — попробуй ещё раз!</p>' : '';
       const extra = qx + (rec === 'w' ? `<p class="result-sub v2win">👑 +1 корона · 🔥 серия побед: <b>${stats.streak}</b></p>` : rec === 'l' ? '<p class="result-sub">Серия прервана — реванш?</p>' : '');
       if (rec === 'w') royalBurst();
       openModal(`<div class="result-icon">${icon}</div><h2 id="resultTitle">${title}</h2><p class="result-sub">${sub}</p>${extra}
         <div class="result-pieces anim"><div>${pcs}</div></div>
-        <div class="actions">${qr && qr.won && qr.next != null ? '<button class="btn gold" id="resNext">🏰 Следующий этап</button>' : ''}${qr ? '<button class="btn glass small" id="resMap">🗺 Карта похода</button>' : ''}<button class="btn gold" id="resAgain">⟳ Реванш</button><button class="btn primary" id="resNew">♛ Новая игра</button><button class="btn glass small" id="resView">Посмотреть доску</button></div>`, true);
+        <div class="actions">${qr && qr.won && qr.next != null ? '<button class="btn gold" id="resNext">🏰 Следующий этап</button>' : ''}${qr ? '<button class="btn glass small" id="resMap">🗺 Карта похода</button>' : ''}<button class="btn gold" id="resAgain">⟳ Реванш</button><button class="btn primary" id="resNew">♛ Новая игра</button><button class="btn glass small" id="resView">Посмотреть доску</button></div>`, !rewardWon);
+      if (rewardWon) modal.classList.add('reward-result');
       const rn = $('#resNext'); if (rn) rn.onclick = () => startQuest(qr.next); const rm = $('#resMap'); if (rm) rm.onclick = openQuest;
-      const qi = G.quest; if (qi != null) { $('#resAgain').onclick = () => startQuest(qi); } else $('#resAgain').onclick = () => { closeModal(); startGame({ mode: G.mode, color: G.mode === 'ai' ? (G.human ? 'w' : 'b') : 'w', level: G.level, timer: G.timer }); };
+      const qi = G.quest; if (qi != null) { $('#resAgain').onclick = () => startQuest(qi); } else $('#resAgain').onclick = () => { closeModal(); startGame({ mode: G.mode, color: G.mode === 'ai' ? (G.human ? 'w' : 'b') : 'w', level: G.level, timer: G.timer, opponent: G.opponent }); };
       $('#resNew').onclick = openNewGame;
       $('#resView').onclick = closeModal;
     }, st.reason === 'mate' ? 1100 : 500);
@@ -493,6 +540,11 @@
     return worker;
   }
   function runEngine(id, moves, level, fen) {
+    const position = (fen ? 'position fen ' + fen : 'position startpos') + (moves.length ? ' moves ' + moves.join(' ') : '');
+    return window.RoyalEngine.search(position, settings.eco && Number(level) ? Math.min(6, Number(level)) : level).then(result => result || (id === reqId ? fallbackEngine(id, moves, level, fen) : null));
+  }
+  function fallbackEngine(id, moves, level, fen) {
+    level = Number(level) ? (Number(level) <= 3 ? 'easy' : Number(level) <= 6 ? 'medium' : 'hard') : level;
     return new Promise(res => {
       const local = () => setTimeout(() => res(window.CQEngine.bestMove(moves, level, fen)), 20);
       const w = getWorker();
@@ -503,6 +555,7 @@
   }
   function cancelEngine() {
     reqId++;
+    window.RoyalEngine.reset();
     if (thinking && worker) { worker.terminate(); worker = null; pending.clear(); }
     thinking = false;
   }
@@ -538,7 +591,7 @@
     });
   }
   function undo() {
-    if (!G || !chess.moveList.length) return;
+    if (!G || G.over || !chess.moveList.length) return;
     if (G.mode === 'puzzle') return;
     if (G.mode === 'ai') {
       const humanMoves = G.human === 0 ? Math.ceil(G.moves.length / 2) : Math.floor(G.moves.length / 2);
@@ -608,19 +661,6 @@
     return { won: true, s, myMoves, par: Q.par, next: G.quest + 1 < QUESTS.length ? G.quest + 1 : null };
   }
   function refreshQuestBtn() { const b = $('#btnQuest'); if (b) b.querySelector('small').textContent = 'Этап ' + (qNext() + 1) + ' из 10 · ★ ' + qStars() + '/30'; }
-  // --- сцена титула: сияющая шахматная площадь в перспективе ---
-  function v3Floor() {
-    const hero = document.querySelector('.hero'); if (!hero) return; let cv = $('#v3floor'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'v3floor'; hero.insertBefore(cv, hero.firstChild); }
-    const w = hero.clientWidth, h = hero.clientHeight; if (!w || !h) return; const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d * 0.75);
-    const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); const H = h * 0.75, y0 = H * 0.2, cx = w / 2, N = 8;
-    const P = (u, v) => { const z = 1 + v * 2.2; return [cx + (u - 0.5) * w * 1.25 / z * 1.6, H - (H - y0) * (1 - 1 / z) * 1.45]; };
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = P(i / N, j / N), b = P((i + 1) / N, j / N), e = P((i + 1) / N, (j + 1) / N), f = P(i / N, (j + 1) / N); const dark = (i + j) % 2; const g = c.createLinearGradient(0, f[1], 0, a[1]); g.addColorStop(0, dark ? 'rgba(150,90,230,.55)' : 'rgba(255,240,200,.65)'); g.addColorStop(1, dark ? 'rgba(110,60,200,.9)' : 'rgba(255,250,235,.95)'); c.fillStyle = g; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]); c.lineTo(f[0], f[1]); c.closePath(); c.fill(); }
-    // золотая кайма
-    const l0 = P(0, 0), r0 = P(1, 0), r1 = P(1, 1), l1 = P(0, 1); c.strokeStyle = '#ffd25e'; c.lineWidth = 3; c.shadowColor = '#ffd25e'; c.shadowBlur = 12; c.beginPath(); c.moveTo(l0[0], l0[1]); c.lineTo(r0[0], r0[1]); c.lineTo(r1[0], r1[1]); c.lineTo(l1[0], l1[1]); c.closePath(); c.stroke(); c.shadowBlur = 0;
-    // туман вдали
-    const fg = c.createLinearGradient(0, l1[1] - 4, 0, l1[1] + H * 0.35); fg.addColorStop(0, 'rgba(255,230,255,.9)'); fg.addColorStop(1, 'rgba(255,230,255,0)'); c.fillStyle = fg; c.fillRect(0, l1[1] - 6, w, H * 0.35);
-  }
-
   // ================= v2: сказочный режим =================
   const LS_STATS = 'cq.stats.v1';
   const PUZZLES = ["6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1","1k6/ppp5/8/8/8/8/8/1K5R w - - 0 1","6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1","kr6/pp6/8/1N6/8/8/8/1K6 w - - 0 1","r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1","rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 1","k7/7R/8/8/8/8/8/6RK w - - 0 1","7k/R7/8/8/8/8/8/KR6 w - - 0 1","r5k1/8/8/8/8/8/5PPP/6K1 b - - 0 1","1k5r/8/8/8/8/8/PPP5/1K6 b - - 0 1","7k/8/5N2/8/8/8/7R/6K1 w - - 0 1","k7/8/2N5/8/8/8/R7/1K6 w - - 0 1","7k/8/6K1/8/8/8/8/Q7 w - - 0 1","k7/8/1K6/8/8/8/8/7Q w - - 0 1","4k3/R7/4K3/8/8/8/8/8 w - - 0 1","3k4/7R/3K4/8/8/8/8/8 w - - 0 1","8/8/8/8/8/5k2/4q3/6K1 b - - 0 1","8/8/8/8/8/2k5/3q4/1K6 b - - 0 1"];
@@ -638,21 +678,21 @@
     G.recorded = true; stats.games++;
     let out = 'd';
     if (st.result === 'd') { stats.d++; }
-    else if ((st.result === 'w') === (G.human === 0)) { stats.w[G.level]++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); out = 'w'; }
-    else { stats.l[G.level]++; stats.streak = 0; out = 'l'; }
+    else if ((st.result === 'w') === (G.human === 0)) { stats.w[G.level] = (stats.w[G.level] || 0) + 1; stats.streak++; stats.best = Math.max(stats.best, stats.streak); out = 'w'; }
+    else { stats.l[G.level] = (stats.l[G.level] || 0) + 1; stats.streak = 0; out = 'l'; }
     saveStats(); refreshHall(); return out;
   }
   function refreshHall() {
     const el = $('#v2hall'); if (!el) return;
-    const crowns = stats.w.easy + stats.w.medium + stats.w.hard;
+    const crowns = Object.values(stats.w).reduce((sum, n) => sum + n, 0);
     el.innerHTML = `<span>👑 ${crowns}</span><span>🔥 ${stats.streak}</span><span>🧩 ${stats.pz.solved}</span>`;
     const pb = $('#btnPuzzle'); if (pb) pb.classList.toggle('ready', stats.pz.lastDone !== today());
   }
   function openHall() {
     modal.dataset.dismiss = '';
-    const row = (k, n) => `<div class="v2lv"><b>${n}</b><span class="v2cr">👑 ${stats.w[k]}</span><small>поражений: ${stats.l[k]}</small></div>`;
+    const row = (k, n) => `<div class="v2lv"><b>${n}</b><span class="v2cr">👑 ${stats.w[k] || 0}</span><small>поражений: ${stats.l[k] || 0}</small></div>`;
     openModal(`<h2>Зал славы</h2><div class="v2crown">♛</div>
-      <div class="v2grid">${row('easy', 'Лёгкий')}${row('medium', 'Средний')}${row('hard', 'Сложный')}</div>
+      <div class="v2grid">${Object.entries(LEVELS).filter(([k]) => Number(k) || stats.w[k] || stats.l[k]).map(([k,n]) => row(k,n)).join('')}</div>
       <div class="v2grid two"><div class="v2lv"><b>Серия побед</b><span class="v2cr">🔥 ${stats.streak}</span><small>рекорд: ${stats.best}</small></div>
       <div class="v2lv"><b>Задачи дня</b><span class="v2cr">🧩 ${stats.pz.solved}</span><small>серия: ${stats.pz.streak} · рекорд: ${stats.pz.best}</small></div></div>
       <p class="result-sub">Всего партий с компьютером: ${stats.games} · ничьих: ${stats.d}</p>
@@ -702,59 +742,337 @@
   }
   // королевский салют — золотые искры по всей доске
   function royalBurst() {
+    if (!settings.anim || settings.eco || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     for (let i = 0; i < 6; i++) setTimeout(() => sparks((Math.random() * 64) | 0, i % 2 ? '#ff7eb6' : '#ffd25e', 16), i * 140);
   }
-  // ---------- живой сказочный фон ----------
-  const FX = { cv: null, c: null, t: 0, last: 0, clouds: [], spk: [], w: 0, h: 0 };
-  function fxInit() {
-    FX.cv = document.createElement('canvas'); FX.cv.id = 'v2fx'; $('#bg').appendChild(FX.cv);
-    const rs = () => { const d = Math.min(1.5, devicePixelRatio || 1); FX.w = innerWidth; FX.h = innerHeight; FX.cv.width = FX.w * d; FX.cv.height = FX.h * d; FX.c = FX.cv.getContext('2d'); FX.c.setTransform(d, 0, 0, d, 0, 0); };
-    rs(); addEventListener('resize', rs);
-    FX.clouds = Array.from({ length: 5 }, (_, i) => ({ x: Math.random(), y: .06 + i * .1 + Math.random() * .05, s: .6 + Math.random() * .7, v: .004 + Math.random() * .006 }));
-    FX.spk = Array.from({ length: 36 }, () => ({ x: Math.random(), y: Math.random(), s: 1 + Math.random() * 2.2, p: Math.random() * 6.3, v: .8 + Math.random() * 1.6 }));
-    requestAnimationFrame(fxFrame);
+
+  const clubRewardsKey = 'cq.club.rewards.v1';
+  const clubHistoryKey = 'cq.club.history.v1';
+  const clubPositionKey = 'cq.club.video-position.v1';
+  const clubLooks = ['portrait','0','1','2','3'];
+  const clubLook = profile => {
+    const value = settings.clubLooks?.[profile.id];
+    return clubLooks.includes(value) ? value : (profile.index < R.featured.length ? 'portrait' : '3');
+  };
+  const portrait = (profile, look = clubLook(profile)) => {
+    const asset = clubLooks.includes(look) ? look : clubLook(profile);
+    return '<img class="club-portrait" alt="' + profile.name + '" src="club/' + profile.id + '-' + asset + '.webp" decoding="async">';
+  };
+  const rewards = () => load(clubRewardsKey) || {};
+  const history = () => load(clubHistoryKey) || [];
+
+  function releaseVideo(container) {
+    const video = container.querySelector('video');
+    if (!video) return;
+    video.dispatchEvent(new Event('club-save'));
+    video.pause();
+    A.duck(false);
+    const src = video.getAttribute('src');
+    video.removeAttribute('src');
+    video.load();
+    if (src && src.startsWith('blob:')) URL.revokeObjectURL(src);
+    video.remove();
   }
-  function cloud(c, x, y, s) {
-    c.save(); c.translate(x, y); c.scale(s, s); c.fillStyle = 'rgba(255,255,255,.75)';
-    c.beginPath(); c.arc(0, 0, 22, 0, 6.3); c.arc(26, -10, 28, 0, 6.3); c.arc(56, 0, 22, 0, 6.3); c.arc(28, 8, 24, 0, 6.3); c.fill(); c.restore();
+
+  function showReward(frame, profile, unlocked) {
+    releaseVideo(frame);
+    frame.innerHTML = unlocked
+      ? '<div class="club-frame-content"><span>Видеонаграда</span><button type="button">▶ Открыть видео</button></div>'
+      : '<div class="club-frame-content"><b class="club-lock" aria-hidden="true">♛</b><span>Видеонаграда</span><small>Откроется после победы</small></div>';
+    if (unlocked) frame.querySelector('button').onclick = () => openVideo(frame, profile);
   }
-  function castle(c, x, base, s, col, flip) {
-    c.save(); c.translate(x, base); c.scale(flip ? -s : s, s); c.fillStyle = col;
-    c.fillRect(-40, -60, 80, 60); c.fillRect(-60, -95, 26, 95); c.fillRect(34, -95, 26, 95); c.fillRect(-14, -130, 28, 70);
-    c.beginPath(); c.moveTo(-64, -95); c.lineTo(-47, -130); c.lineTo(-30, -95); c.moveTo(30, -95); c.lineTo(47, -130); c.lineTo(64, -95); c.moveTo(-18, -130); c.lineTo(0, -168); c.lineTo(18, -130); c.fill();
-    c.fillStyle = 'rgba(255,240,170,.85)'; for (const [wx, wy] of [[-50, -78], [44, -78], [-5, -110], [-10, -40], [6, -40]]) c.fillRect(wx, wy, 7, 11);
-    c.restore();
-  }
-  function fxFrame(now) {
-    requestAnimationFrame(fxFrame);
-    if (document.hidden || !settings.anim || now - FX.last < 40) return;
-    const dt = Math.min(.1, (now - FX.last) / 1000 || .04); FX.last = now; FX.t += dt;
-    const c = FX.c, W = FX.w, H = FX.h, t = FX.t; c.clearRect(0, 0, W, H);
-    // солнце и луна
-    const sx = W * .16, sy = H * .1 + Math.sin(t * .3) * 4;
-    let g = c.createRadialGradient(sx, sy, 0, sx, sy, 110); g.addColorStop(0, 'rgba(255,248,200,.95)'); g.addColorStop(.25, 'rgba(255,214,110,.75)'); g.addColorStop(1, 'rgba(255,214,110,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(sx, sy, 110, 0, 6.3); c.fill();
-    c.save(); c.translate(sx, sy); c.rotate(t * .08); c.fillStyle = 'rgba(255,240,170,.18)';
-    for (let i = 0; i < 12; i++) { c.rotate(Math.PI / 6); c.beginPath(); c.moveTo(0, 0); c.lineTo(160, -10); c.lineTo(160, 10); c.fill(); }
-    c.restore();
-    const mx = W * .86, my = H * .16; g = c.createRadialGradient(mx, my, 0, mx, my, 70); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(.3, 'rgba(220,200,255,.55)'); g.addColorStop(1, 'rgba(200,170,255,0)');
-    c.fillStyle = g; c.beginPath(); c.arc(mx, my, 70, 0, 6.3); c.fill();
-    // облака
-    for (const k of FX.clouds) { k.x += k.v * dt; if (k.x > 1.2) k.x = -.3; cloud(c, k.x * W, k.y * H, k.s); }
-    // замки Света и Тьмы
-    castle(c, W * .12, H + 4, Math.min(1, W / 420) * .9, 'rgba(255,200,120,.55)', false);
-    castle(c, W * .9, H + 4, Math.min(1, W / 420) * .8, 'rgba(150,110,230,.5)', true);
-    // искры
-    for (const p of FX.spk) {
-      const a = Math.max(0, Math.sin(t * p.v + p.p)); if (a < .05) continue;
-      const x = p.x * W, y = p.y * H, r = p.s * (1 + a * 2);
-      c.fillStyle = `rgba(255,255,255,${a * .85})`; c.beginPath(); c.moveTo(x, y - r * 2); c.quadraticCurveTo(x, y, x + r * 2, y); c.quadraticCurveTo(x, y, x, y + r * 2); c.quadraticCurveTo(x, y, x - r * 2, y); c.quadraticCurveTo(x, y, x, y - r * 2); c.fill();
+
+  async function openVideo(frame, profile, auto = false) {
+    const button = frame.querySelector('button');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    const key = R.videoKey(profile.id);
+    const bundled = document.querySelector('meta[name="royal-bundled-reward"]')?.content;
+    let file;
+    if (bundled) {
+      if (!new URLSearchParams(location.search).has('android')) {
+        attachVideo(frame, key, bundled, auto);
+        return;
+      }
+      try {
+        const response = await fetch(bundled);
+        if (!response.ok) throw new Error('Reward asset unavailable');
+        file = await response.blob();
+      } catch (_) {
+        if (button.isConnected) { button.disabled = false; toast('Не удалось открыть встроенное видео'); }
+        return;
+      }
+      if (button.isConnected) attachVideo(frame, key, file, auto);
+      return;
     }
+    try { file = await R.videos.read(key); } catch (_) { /* Give the owner the import option. */ }
+    if (!button.isConnected) return;
+    if (!file) {
+      if (auto) { button.disabled = false; return; }
+      frame.innerHTML = '<div class="club-frame-content"><span>Выберите локальный MP4</span><button type="button">Выбрать файл</button><input type="file" accept="video/mp4,.mp4" hidden></div>';
+      const input = frame.querySelector('input');
+      frame.querySelector('button').onclick = () => input.click();
+      input.onchange = async () => {
+        const selectedFile = input.files[0];
+        if (!selectedFile) return;
+        if (!/\.mp4$/i.test(selectedFile.name)) { toast('Выберите файл MP4'); return; }
+        try {
+          await R.videos.write(key, selectedFile);
+          if (input.isConnected) attachVideo(frame, key, selectedFile);
+        } catch (_) { toast('Не удалось сохранить видео на устройстве'); }
+      };
+      return;
+    }
+    attachVideo(frame, key, file, auto);
   }
-  function renderHeroes() {
-    $('#heroL').innerHTML = PC.svg('K', 'w'); $('#heroD').innerHTML = PC.svg('Q', 'b');
-    $('#heroL2').innerHTML = PC.svg('N', 'w'); $('#heroD2').innerHTML = PC.svg('B', 'b');
+
+  function attachVideo(frame, key, file, auto = false) {
+    releaseVideo(frame);
+    frame.innerHTML = '<video class="club-video" controls playsinline preload="metadata" aria-label="Видеонаграда"></video><button class="club-fullscreen" type="button" aria-label="Полноэкранный режим">⛶</button>';
+    const video = frame.querySelector('video');
+    const position = auto ? 0 : load(clubPositionKey)?.[key];
+    let lastSaved = -1;
+    const remember = () => {
+      if (!Number.isFinite(video.duration)) return;
+      const seconds = Math.floor(video.currentTime);
+      if (seconds === lastSaved) return;
+      lastSaved = seconds;
+      store(clubPositionKey, { ...(load(clubPositionKey) || {}), [key]: video.ended ? 0 : seconds });
+    };
+    video.addEventListener('play', () => A.duck(true));
+    for (const event of ['pause', 'ended', 'error']) video.addEventListener(event, () => A.duck(false));
+    video.addEventListener('loadedmetadata', () => {
+      if (position > 0 && position < video.duration - 1) video.currentTime = position;
+    });
+    for (const event of ['pause', 'seeked', 'ended', 'club-save']) video.addEventListener(event, remember);
+    video.addEventListener('timeupdate', () => { if (Math.abs(video.currentTime - lastSaved) > 4) remember(); });
+    video.addEventListener('volumechange', () => { settings.videoVolume = video.volume; saveSettings(); });
+    video.addEventListener('error', () => { if (video.getAttribute('src')) toast('Устройство не смогло воспроизвести MP4'); });
+    video.volume = settings.videoVolume ?? 1;
+    video.src = typeof file === 'string' ? file : URL.createObjectURL(file);
+    frame.querySelector('button').onclick = () => {
+      if (video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); return; } catch (_) { /* Try the web API. */ } }
+      const fail = () => toast('Полноэкранный режим доступен в элементах управления видео');
+      if (video.requestFullscreen) video.requestFullscreen().catch(fail);
+      else fail();
+    };
+    if (auto) void autoplayReward(video);
   }
+
+  async function autoplayReward(video) {
+    video.muted = !settings.sound;
+    try {
+      await video.play();
+    } catch (error) {
+      if (!video.isConnected || error.name !== 'NotAllowedError') return;
+      video.muted = true;
+      try { await video.play(); } catch (_) { /* Native controls remain available. */ }
+    }
+    if (!video.isConnected || !video.muted || !settings.sound) return;
+    const unmute = document.createElement('button');
+    unmute.type = 'button';
+    unmute.className = 'club-unmute';
+    unmute.textContent = 'Включить звук';
+    unmute.onclick = () => {
+      video.muted = false;
+      unmute.remove();
+      video.play().catch(() => {});
+    };
+    video.after(unmute);
+  }
+
+  function renderClub() {
+    const active = G?.mode === 'ai';
+    $('#royalTop').classList.toggle('hidden', !active);
+    $('#btnChat').classList.toggle('hidden', !active);
+    if (!active) { releaseVideo($('#clubFrame')); return; }
+    const profile = R.opponent(G.opponent);
+    const face = $('#clubOpponent');
+    const portraitState = profile.id + ':' + clubLook(profile) + ':' + G.level;
+    if (face.dataset.state !== portraitState) {
+      face.dataset.state = portraitState;
+      face.innerHTML = portrait(profile) + '<figcaption>' + profile.name + '<small>Уровень ' + G.level + ' · Royal Club</small></figcaption>';
+    }
+    const frame = $('#clubFrame');
+    const unlocked = !!G.over && R.isWin(G, G.over);
+    const state = profile.id + ':' + unlocked;
+    if (frame.dataset.state === state) return;
+    frame.dataset.state = state;
+    showReward(frame, profile, unlocked);
+    frame.classList.toggle('club-reward-won', unlocked && settings.anim);
+  }
+
+  function finishClub(result) {
+    if (G.mode !== 'ai' || G.recorded) return;
+    const profile = R.opponent(G.opponent);
+    const all = rewards();
+    if (R.isWin(G, result) && !all[profile.id]) {
+      all[profile.id] = Date.now();
+      store(clubRewardsKey, all);
+    }
+    const list = history();
+    const score = result.result === 'd' ? .5 : (R.isWin(G, result) ? 1 : 0);
+    const previous = list[0]?.rating || 1000;
+    const rank = Number(G.level) || ({ easy: 1, medium: 4, hard: 7 })[G.level] || 4;
+    const expected = 1 / (1 + 10 ** ((750 + rank * 125 - previous) / 400));
+    const rating = Math.round(previous + 24 * (score - expected));
+    list.unshift({ at: Date.now(), opponent: profile.id, result: result.result, reason: result.reason,
+      human: G.human, level: G.level, rating, fen: G.fen, moves: chess.moveList.map(({ san, uci }) => ({ san, uci })) });
+    store(clubHistoryKey, list.slice(0, 100));
+    addClubLine(result.result === 'd' ? 'Ничья. Спасибо за партию.' : score === 1 ? profile.lost : profile.won);
+  }
+
+  function openClub(back = closeModal) {
+    openModal('<h2>Соперницы</h2><div class="club-grid">' + R.featured.map(profile =>
+      '<button class="club-card" data-opponent="' + profile.id + '">' + portrait(profile) + '<b>' + profile.name +
+      '</b><small>' + profile.level + ' · ' + LEVELS[profile.level] + '</small></button>').join('') +
+      '</div><div class="actions"><button class="btn glass small" id="clubBack">Назад</button></div>', true);
+    $('#clubBack').onclick = back;
+    sheet.querySelectorAll('[data-opponent]').forEach(button => { button.onclick = () => openFeaturedOpponent(R.opponent(button.dataset.opponent), back); });
+  }
+
+  function openFeaturedOpponent(profile, back) {
+    openModal('<h2>' + profile.name + '</h2><div class="club-featured-portrait">' + portrait(profile) + '</div>' +
+      '<p class="result-sub">' + profile.greeting + '</p><div class="field"><label>Выберите образ</label><div class="club-looks">' +
+      clubLooks.map((look, i) => '<button type="button" class="club-look" data-look="' + look + '" aria-pressed="' + (clubLook(profile) === look) + '"><img src="club/' + profile.id + '-' + look + '.webp" alt="" loading="lazy">' + (i ? 'Образ ' + i : 'Портрет') + '</button>').join('') +
+      '</div></div><div class="actions">' +
+      '<button class="btn gold" id="clubChoose">Выбрать соперницу</button>' +
+      '<button class="btn glass small" id="clubBack">К соперницам</button></div>', true);
+    sheet.querySelectorAll('[data-look]').forEach(button => {
+      button.onclick = () => {
+        settings.clubLooks = { ...(settings.clubLooks || {}), [profile.id]: button.dataset.look };
+        saveSettings();
+        sheet.querySelector('.club-featured-portrait').innerHTML = portrait(profile);
+        sheet.querySelectorAll('[data-look]').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+      };
+    });
+    $('#clubChoose').onclick = () => {
+      settings.opponent = profile.id;
+      settings.last.level = profile.level;
+      saveSettings();
+      back();
+    };
+    $('#clubBack').onclick = () => openClub(back);
+  }
+
+  function openRewards() {
+    const all = rewards();
+    const earned = R.roster.filter(profile => all[profile.id]);
+    openModal('<h2>Видеонаграды</h2>' + (earned.length ? '<div class="club-grid">' + earned.map(profile =>
+      '<button class="club-card" data-reward="' + profile.id + '">' + portrait(profile) + '<b>' + profile.name + '</b></button>').join('') +
+      '</div>' : '<p class="result-sub">Выиграйте партию против соперницы, чтобы открыть награду.</p>') +
+      '<div class="actions"><button class="btn glass" id="clubBack">Закрыть</button></div>', true);
+    $('#clubBack').onclick = closeModal;
+    sheet.querySelectorAll('[data-reward]').forEach(button => {
+      button.onclick = () => {
+        const profile = R.opponent(button.dataset.reward);
+        openModal('<h2>Награда · ' + profile.name + '</h2><div class="club-gallery-frame"></div><div class="actions"><button class="btn glass" id="clubBack">К наградам</button></div>', true);
+        showReward(sheet.querySelector('.club-gallery-frame'), profile, true);
+        $('#clubBack').onclick = () => { releaseVideo(sheet); openRewards(); };
+      };
+    });
+  }
+
+  function addClubLine(text, user = false) {
+    if (!G || G.mode !== 'ai') return;
+    G.chat = [...(G.chat || []), { text, user }].slice(-45);
+  }
+  function openChat() {
+    if (G?.mode !== 'ai') return;
+    const profile = R.opponent(G.opponent);
+    openModal('<h2>Чат · ' + profile.name + '</h2><div class="club-chat" aria-live="polite"></div><form id="clubMessage"><input class="club-input" maxlength="200" placeholder="Сообщение" aria-label="Сообщение" required><div class="actions"><button class="btn gold small">Отправить</button><button class="btn glass small" type="button" id="clubBack">Закрыть</button></div></form>', true);
+    const feed = sheet.querySelector('.club-chat');
+    const form = $('#clubMessage');
+    const input = form.querySelector('input');
+    function renderChat() {
+      feed.replaceChildren();
+      for (const line of [{ text: profile.greeting }, ...(G.chat || [])]) {
+        const paragraph = document.createElement('p');
+        if (line.user) paragraph.className = 'user';
+        paragraph.textContent = line.text;
+        feed.append(paragraph);
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+    form.onsubmit = event => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      addClubLine(message, true);
+      addClubLine(G.over ? (R.isWin(G, G.over) ? profile.lost : profile.won) :
+        /шах|корол/i.test(message) ? profile.check : /привет|здрав/i.test(message) ? profile.greeting : profile.move);
+      input.value = '';
+      saveGame();
+      renderChat();
+    };
+    $('#clubBack').onclick = closeModal;
+    renderChat();
+  }
+
+  const backupKeys = [LS_SET, LS_SAVE, LS_STATS, LS_QUEST, clubRewardsKey, clubHistoryKey, clubPositionKey];
+  function exportClub() {
+    saveGame();
+    const data = Object.fromEntries(backupKeys.map(key => [key, load(key)]));
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, data })], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url; link.download = 'royal-club-progress.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  async function importClub(file) {
+    try {
+      if (file.size > 3500000) throw new Error('backup size');
+      const backup = JSON.parse(await file.text());
+      if (backup?.version !== 1 || !backup.data || !confirm('Заменить прогресс данными из файла?')) return;
+      for (const key of backupKeys) {
+        const value = backup.data[key];
+        if (value === null) localStorage.removeItem(key);
+        else if (value && typeof value === 'object') localStorage.setItem(key, JSON.stringify(value));
+      }
+      G = null;
+      location.reload();
+    } catch (_) { toast('Не удалось импортировать прогресс', true); }
+  }
+
+  function openClubHistory() {
+    const list = history();
+    openModal('<h2>История клуба</h2><p class="result-sub">Рейтинг · ' + (list[0]?.rating || 1000) + '</p><div class="club-list">' +
+      (list.length ? list.map((game, i) => {
+        const outcome = game.result === 'd' ? 'Ничья' : R.isWin({ mode: 'ai', human: game.human }, game) ? 'Победа' : 'Поражение';
+        return '<button class="btn glass small" data-game="' + i + '">' + R.opponent(game.opponent).name + ' · ' + outcome + ' · ' + new Date(game.at).toLocaleDateString('ru') + '</button>';
+      }).join('') : '<p class="result-sub">Завершённые партии появятся здесь.</p>') +
+      '</div><div class="actions"><button class="btn glass" id="clubBack">Закрыть</button></div>', true);
+    $('#clubBack').onclick = closeModal;
+    sheet.querySelectorAll('[data-game]').forEach(button => { button.onclick = () => replayClub(list[Number(button.dataset.game)]); });
+  }
+
+  function replayClub(game) {
+    openModal('<h2>Разбор партии</h2><div id="clubReplay" aria-label="Позиция на доске"></div><p class="result-sub" id="clubReplayMove"></p><div class="actions"><button class="btn glass small" id="clubPrev">← Ход</button><button class="btn glass small" id="clubNext">Ход →</button><button class="btn glass small" id="clubBack">К истории</button></div>', true);
+    let ply = game.moves.length;
+    function renderReplay() {
+      const position = new C();
+      if (game.fen) position.load(game.fen);
+      for (const move of game.moves.slice(0, ply)) {
+        const legalMove = position.findUci(move.uci);
+        if (!legalMove) break;
+        position.play(legalMove);
+      }
+      $('#clubReplay').innerHTML = Array.from(position.board, (piece, i) =>
+        '<div class="' + ((i + (i >> 3)) % 2 ? 'dark' : '') + '">' + (piece ? pieceSvg(piece) : '') + '</div>').join('');
+      $('#clubReplayMove').textContent = ply ? ply + ' / ' + game.moves.length + ' · ' + game.moves[ply - 1].san : 'Начальная позиция';
+      $('#clubPrev').disabled = ply === 0;
+      $('#clubNext').disabled = ply === game.moves.length;
+    }
+    $('#clubPrev').onclick = () => { ply--; renderReplay(); };
+    $('#clubNext').onclick = () => { ply++; renderReplay(); };
+    $('#clubBack').onclick = openClubHistory;
+    renderReplay();
+  }
+
+  $('#btnClub').onclick = () => openClub();
+  $('#btnRewards').onclick = openRewards;
+  $('#btnClubHistory').onclick = openClubHistory;
+  $('#btnChat').onclick = openChat;
+  $('#btnSave').onclick = () => { saveGame(); toast('Партия сохранена'); };
 
   // ---------- кнопки ----------
   $('#btnNew').onclick = () => { A.unlock(); openNewGame(); };
@@ -763,6 +1081,8 @@
   $('#btnMenu').onclick = openMenu;
   $('#btnSettings').onclick = openSettings;
   $('#btnSound').onclick = () => { settings.sound = !settings.sound; saveSettings(); applySettings(); if (settings.sound) { A.unlock(); A.play('select'); } toast(settings.sound ? 'Звук включён 🔊' : 'Звук выключен 🔇'); };
+  $('#btnResign').onclick = confirmResign;
+  $('#btnHome').onclick = goHome;
   $('#btnUndo').onclick = undo;
   $('#btnHint').onclick = askHint;
   $('#btnFlip').onclick = () => { flipped = !flipped; renderAll(); saveGame(); A.play('select'); };
@@ -774,8 +1094,8 @@
   applySettings(); refreshStart(); saveSettings();
   $('#btnPuzzle').onclick = () => { A.unlock(); startPuzzle(); };
   $('#btnHall').onclick = openHall; $('#btnQuest').onclick = () => { A.unlock(); openQuest(); };
-  refreshHall(); fxInit(); refreshQuestBtn(); setTimeout(v3Floor, 60); addEventListener('resize', () => setTimeout(v3Floor, 60));
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !new URLSearchParams(location.search).has('android')) navigator.serviceWorker.register('service-worker.js').catch(() => { });
+  refreshHall(); refreshQuestBtn();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !new URLSearchParams(location.search).has('android')) navigator.serviceWorker.register('service-worker.js').catch(() => { });
 
   // хук для автотестов
   window.__cq = { QUESTS, quest, startQuest, openQuest,
