@@ -93,3 +93,39 @@ body { background:var(--club-ink); color:#fff3db; }
   position: absolute; top: 7px; left: 7px; min-height: 38px; padding: 5px 9px;
   border: 1px solid #b99b60; border-radius: 7px; background: #091812e8; color: #f4dfae;
 }
+
+
+/* Royal Club 3.0 — portrait-first, iPhone safe areas */
+#game{--bs:min(calc(100vw - 22px - var(--sal) - var(--sar)),460px);gap:5px;overscroll-behavior:contain;padding-top:calc(var(--sat) + 3px);padding-bottom:calc(var(--sab) + 8px)}
+#game #royalTop{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);height:clamp(140px,21dvh,210px);gap:7px;margin:0}
+#royalTop .club-opponent{border:1px solid #e2b975;box-shadow:0 3px 15px #0008;border-radius:12px;background:#132a21}
+#royalTop .club-portrait{border:0;border-radius:0;object-position:center 29%}
+#royalTop .club-opponent figcaption{display:flex;flex-direction:column;gap:2px;align-items:center;padding:24px 5px 7px;font:600 16px/1.1 Georgia,serif;background:linear-gradient(transparent,#04110ce8 55%);}
+#royalTop figcaption small{font:500 10px/1.2 system-ui,sans-serif;color:#e8c78b}
+#royalTop #clubFrame{height:100%;aspect-ratio:auto;border-radius:12px;border:3px double #efcb83}
+#royalTop .club-video{object-fit:contain}
+#royalTop .club-frame-content{padding:8px;gap:7px}
+.club-frame-content .club-lock{font-size:32px;color:#e9c47f}
+#game .topbar{height:38px}
+#game .board-wrap{margin:3px 0;--bs:min(calc(100vw - 22px - var(--sal) - var(--sar)),460px)}
+#game .panel{height:35px;border-radius:10px;padding:3px 8px}
+#game .panel.active{border-color:#f7d48d;box-shadow:0 0 10px #c2a16144}
+#game .avatar{width:25px;height:25px}
+#game .history{height:24px;border-radius:8px}
+#game .controls{gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#game .controls button{border-radius:10px;min-height:44px;padding:4px 2px;background:linear-gradient(155deg,#214739,#0d251b);font-size:10px}
+#game .controls button i{font-size:17px}
+#game .controls button:focus-visible,.club-card:focus-visible,.club-look:focus-visible{outline:2px solid #f4d193;outline-offset:2px}
+.club-grid{gap:10px}
+.club-card{border-radius:13px;padding:6px;background:linear-gradient(155deg,#214336,#0c2118);box-shadow:0 5px 16px #0005}
+.club-card .club-portrait{aspect-ratio:3/4;object-position:center 27%;border-radius:9px}
+.club-card b{font:600 18px/1.25 Georgia,serif;color:#f7dcaa}
+.club-card small{color:#e6d5b8;font-size:11px}
+.club-looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.club-look{padding:3px;border:1px solid #92723e;border-radius:8px;background:#142b20;color:#eedbb3;font:500 10px/1.25 system-ui,sans-serif;min-width:0}
+.club-look img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px;margin-bottom:3px}
+.club-look[aria-pressed=true]{outline:2px solid #ffdb8d;background:#314638}
+.club-featured-portrait{width:min(100%,240px)}
+.club-featured-portrait .club-portrait{aspect-ratio:3/4;object-position:center 30%}
+@media(max-height:730px){#game #royalTop{height:clamp(114px,19dvh,150px)}#game .board-wrap{--bs:min(calc(100vw - 22px - var(--sal) - var(--sar)),440px)}}
+@media(orientation:landscape) and (max-height:550px){#game{--bs:min(390px,calc(100vw - 22px - var(--sal) - var(--sar)))}#game .board-wrap{--bs:min(390px,calc(100vw - 22px - var(--sal) - var(--sar)))}}
