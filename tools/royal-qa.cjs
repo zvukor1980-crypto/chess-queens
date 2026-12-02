@@ -65,8 +65,15 @@ const puppeteer = require('puppeteer-core');
     await shot('victory');
     await page.click('#resView');
     await shot('unlocked');
-    await page.click('#clubFrame button');
-    if (process.env.REWARD_FIXTURE) {
+    const bundled = await page.evaluate(() => !!document.querySelector('meta[name="royal-bundled-reward"]'));
+    if (bundled) {
+      await page.waitForFunction(() => {
+        const video = document.querySelector('#clubFrame video');
+        return video && !video.paused && video.currentTime > 0;
+      });
+      assert.equal(await page.$('#clubFrame input'), null);
+    } else await page.click('#clubFrame button');
+    if (!bundled && process.env.REWARD_FIXTURE) {
       const input = await page.waitForSelector('#clubFrame input[type=file]');
       await input.uploadFile(path.resolve(process.env.REWARD_FIXTURE));
       await page.waitForFunction(() => document.querySelector('#clubFrame video')?.readyState >= 1);

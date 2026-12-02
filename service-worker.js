@@ -1,5 +1,5 @@
 const PREFIX = 'cq-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + 'v11-royal-portraits';
+const CACHE = PREFIX + 'v12-royal-autoplay';
 const portraits = ['aida','amara','mina','astrid','lucia','tara','samira','erin','keiko','beatriz']
   .flatMap(id => [0,1,2,3].map(outfit => './club/' + id + '-' + outfit + '.webp'));
 const featured = ['aida','amara','mina','astrid','lucia','tara'].map(id => './club/' + id + '-portrait.webp');

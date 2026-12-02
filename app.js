@@ -281,6 +281,7 @@
   const modal = $('#modal'), sheet = $('#sheet');
   function openModal(html, center) {
     releaseVideo(sheet);
+    modal.classList.remove('reward-result');
     sheet.innerHTML = html; modal.classList.toggle('center', !!center); modal.classList.remove('hidden');
   }
   function closeModal() { releaseVideo(sheet); modal.classList.add('hidden'); sheet.innerHTML = ''; }
@@ -491,6 +492,8 @@
     cancelEngine(); deselect(); const rec = recordResult(st); saveGame();
     const humanWon0 = G.mode === 'ai' && st.result !== 'd' && ((st.result === 'w') === (G.human === 0)); const qr = questFinish(st, humanWon0);
     renderMarks(); renderPanels(); updateButtons();
+    const rewardWon = R.isWin(G, st) && $('#game').classList.contains('active');
+    if (rewardWon) void openVideo($('#clubFrame'), R.opponent(G.opponent), true);
     const humanWon = G.mode === 'ai' && st.result !== 'd' && ((st.result === 'w') === (G.human === 0));
     const humanLost = G.mode === 'ai' && st.result !== 'd' && !humanWon;
     if (st.reason === 'mate') { confetti(st.result); setTimeout(() => A.play(humanLost ? 'lose' : 'win'), 250); }
@@ -516,7 +519,8 @@
       if (rec === 'w') royalBurst();
       openModal(`<div class="result-icon">${icon}</div><h2 id="resultTitle">${title}</h2><p class="result-sub">${sub}</p>${extra}
         <div class="result-pieces anim"><div>${pcs}</div></div>
-        <div class="actions">${qr && qr.won && qr.next != null ? '<button class="btn gold" id="resNext">🏰 Следующий этап</button>' : ''}${qr ? '<button class="btn glass small" id="resMap">🗺 Карта похода</button>' : ''}<button class="btn gold" id="resAgain">⟳ Реванш</button><button class="btn primary" id="resNew">♛ Новая игра</button><button class="btn glass small" id="resView">Посмотреть доску</button></div>`, true);
+        <div class="actions">${qr && qr.won && qr.next != null ? '<button class="btn gold" id="resNext">🏰 Следующий этап</button>' : ''}${qr ? '<button class="btn glass small" id="resMap">🗺 Карта похода</button>' : ''}<button class="btn gold" id="resAgain">⟳ Реванш</button><button class="btn primary" id="resNew">♛ Новая игра</button><button class="btn glass small" id="resView">Посмотреть доску</button></div>`, !rewardWon);
+      if (rewardWon) modal.classList.add('reward-result');
       const rn = $('#resNext'); if (rn) rn.onclick = () => startQuest(qr.next); const rm = $('#resMap'); if (rm) rm.onclick = openQuest;
       const qi = G.quest; if (qi != null) { $('#resAgain').onclick = () => startQuest(qi); } else $('#resAgain').onclick = () => { closeModal(); startGame({ mode: G.mode, color: G.mode === 'ai' ? (G.human ? 'w' : 'b') : 'w', level: G.level, timer: G.timer, opponent: G.opponent }); };
       $('#resNew').onclick = openNewGame;
@@ -773,15 +777,16 @@
     if (unlocked) frame.querySelector('button').onclick = () => openVideo(frame, profile);
   }
 
-  async function openVideo(frame, profile) {
+  async function openVideo(frame, profile, auto = false) {
     const button = frame.querySelector('button');
+    if (!button || button.disabled) return;
     button.disabled = true;
     const key = R.videoKey(profile.id);
     const bundled = document.querySelector('meta[name="royal-bundled-reward"]')?.content;
     let file;
     if (bundled) {
       if (!new URLSearchParams(location.search).has('android')) {
-        attachVideo(frame, key, bundled);
+        attachVideo(frame, key, bundled, auto);
         return;
       }
       try {
@@ -792,12 +797,13 @@
         if (button.isConnected) { button.disabled = false; toast('Не удалось открыть встроенное видео'); }
         return;
       }
-      if (button.isConnected) attachVideo(frame, key, file);
+      if (button.isConnected) attachVideo(frame, key, file, auto);
       return;
     }
     try { file = await R.videos.read(key); } catch (_) { /* Give the owner the import option. */ }
     if (!button.isConnected) return;
     if (!file) {
+      if (auto) { button.disabled = false; return; }
       frame.innerHTML = '<div class="club-frame-content"><span>Выберите локальный MP4</span><button type="button">Выбрать файл</button><input type="file" accept="video/mp4,.mp4" hidden></div>';
       const input = frame.querySelector('input');
       frame.querySelector('button').onclick = () => input.click();
@@ -812,14 +818,14 @@
       };
       return;
     }
-    attachVideo(frame, key, file);
+    attachVideo(frame, key, file, auto);
   }
 
-  function attachVideo(frame, key, file) {
+  function attachVideo(frame, key, file, auto = false) {
     releaseVideo(frame);
     frame.innerHTML = '<video class="club-video" controls playsinline preload="metadata" aria-label="Видеонаграда"></video><button class="club-fullscreen" type="button" aria-label="Полноэкранный режим">⛶</button>';
     const video = frame.querySelector('video');
-    const position = load(clubPositionKey)?.[key];
+    const position = auto ? 0 : load(clubPositionKey)?.[key];
     let lastSaved = -1;
     const remember = () => {
       if (!Number.isFinite(video.duration)) return;
@@ -845,6 +851,29 @@
       if (video.requestFullscreen) video.requestFullscreen().catch(fail);
       else fail();
     };
+    if (auto) void autoplayReward(video);
+  }
+
+  async function autoplayReward(video) {
+    video.muted = !settings.sound;
+    try {
+      await video.play();
+    } catch (error) {
+      if (!video.isConnected || error.name !== 'NotAllowedError') return;
+      video.muted = true;
+      try { await video.play(); } catch (_) { /* Native controls remain available. */ }
+    }
+    if (!video.isConnected || !video.muted || !settings.sound) return;
+    const unmute = document.createElement('button');
+    unmute.type = 'button';
+    unmute.className = 'club-unmute';
+    unmute.textContent = 'Включить звук';
+    unmute.onclick = () => {
+      video.muted = false;
+      unmute.remove();
+      video.play().catch(() => {});
+    };
+    video.after(unmute);
   }
 
   function renderClub() {

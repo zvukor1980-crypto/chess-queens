@@ -79,3 +79,17 @@ body { background:var(--club-ink); color:#fff3db; }
 .club-low-motion #start .logo-crown,.club-low-motion #start .hero-piece,.club-low-motion #game .piece,.club-low-motion #game .clock { animation:none; transition:none; }
 .club-featured-portrait { width: min(100%, 260px); margin: 0 auto; }
 .club-featured-portrait .club-portrait { aspect-ratio: 2 / 3; }
+#modal.reward-result {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: none;
+}
+#modal.reward-result .sheet {
+  max-height: min(54dvh, calc(100dvh - var(--sat) - 12px));
+  pointer-events: auto;
+}
+.club-unmute {
+  position: absolute; top: 7px; left: 7px; min-height: 38px; padding: 5px 9px;
+  border: 1px solid #b99b60; border-radius: 7px; background: #091812e8; color: #f4dfae;
+}
