@@ -3,6 +3,7 @@ package com.alexei.chessqueens;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.net.Uri;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -35,6 +36,8 @@ public class MainActivity extends Activity {
         WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
             .build();
+        final boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        WebView.setWebContentsDebuggingEnabled(debuggable);
         webView = new WebView(this);
         webView.setBackgroundColor(Color.rgb(9,25,17));
         WebSettings cfg = webView.getSettings();
@@ -43,7 +46,8 @@ public class MainActivity extends Activity {
         cfg.setAllowFileAccess(false);
         cfg.setAllowContentAccess(false);
         cfg.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        cfg.setMediaPlaybackRequiresUserGesture(true);
+        // Reward playback may follow a win reported by the engine or timer.
+        cfg.setMediaPlaybackRequiresUserGesture(false);
         cfg.setBuiltInZoomControls(false);
         cfg.setDisplayZoomControls(false);
         webView.setWebChromeClient(new WebChromeClient() {
@@ -74,7 +78,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onPageFinished(WebView view, String url) {
                 // QA-only intent launches the installed app directly on its board.
-                if (getIntent().getBooleanExtra("qa_board", false)) {
+                if (debuggable && getIntent().getBooleanExtra("qa_board", false)) {
                     view.evaluateJavascript("window.__cq && window.__cq.startGame({mode:'pvp',color:'w',level:'easy',timer:0})", null);
                 }
             }
@@ -112,7 +116,10 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
     @Override protected void onPause() {
-        if (webView != null) webView.onPause();
+        if (webView != null) {
+            webView.evaluateJavascript("document.querySelectorAll('video').forEach(v => v.pause())", null);
+            webView.onPause();
+        }
         super.onPause();
     }
     @Override protected void onResume() {
