@@ -21,7 +21,7 @@ const puppeteer = require('puppeteer-core');
     await shot('menu');
     await page.click('#btnClub');
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-opponent] img')).every(image => image.naturalWidth));
-    assert.equal((await page.$('[data-opponent]')).length, 6);
+    assert.equal((await page.$$('[data-opponent]')).length, 6);
     await shot('opponents');
     await page.click('[data-opponent="aida"]');
     await page.waitForFunction(() => document.querySelector('.club-featured-portrait img')?.naturalWidth);
