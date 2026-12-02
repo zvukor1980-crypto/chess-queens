@@ -77,3 +77,5 @@ body { background:var(--club-ink); color:#fff3db; }
 #game .controls { grid-template-columns:repeat(4,minmax(0,1fr)); }
 #game .controls button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
 .club-low-motion #start .logo-crown,.club-low-motion #start .hero-piece,.club-low-motion #game .piece,.club-low-motion #game .clock { animation:none; transition:none; }
+.club-featured-portrait { width: min(100%, 260px); margin: 0 auto; }
+.club-featured-portrait .club-portrait { aspect-ratio: 2 / 3; }

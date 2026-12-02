@@ -21,15 +21,11 @@ const puppeteer = require('puppeteer-core');
     await shot('menu');
     await page.click('#btnClub');
     await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-opponent] img')).every(image => image.naturalWidth));
-    assert.equal((await page.$$('[data-opponent]')).length, 10);
+    assert.equal((await page.$('[data-opponent]')).length, 6);
     await shot('opponents');
     await page.click('[data-opponent="aida"]');
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-outfit] img')).every(image => image.naturalWidth));
-    assert.equal((await page.$$('[data-outfit]')).length, 4);
-    await page.click('[data-outfit="3"]');
-    assert.equal(await page.$eval('[data-outfit="3"]', button => button.getAttribute('aria-pressed')), 'true');
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-outfit] img')).every(image => image.naturalWidth));
-    await shot('wardrobe');
+    await page.waitForFunction(() => document.querySelector('.club-featured-portrait img')?.naturalWidth);
+    await shot('featured-opponent');
     await page.click('#clubChoose');
 
     const fen = '7k/5Q2/6K1/8/8/8/8/8 w - - 0 1';

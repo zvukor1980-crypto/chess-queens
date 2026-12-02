@@ -312,7 +312,7 @@
     openModal(`<h2>Новая партия</h2>
       <div class="field"><label>Режим</label>${segHtml('mode', [['ai', '🤖 С компьютером'], ['pvp', '👭 Вдвоём']], L.mode)}</div>
       <div class="field ai-only"><label>Играть за</label>${segHtml('color', [['w', '☀ Свет'], ['b', '☾ Тьму'], ['r', '🎲 Случайно']], L.color)}</div>
-      <div class="field ai-only"><button type="button" class="btn glass small" id="chooseOpponent">Соперница · ${R.opponent(settings.opponent).name}</button></div>
+      <div class="field ai-only"><button type="button" class="btn glass small" id="chooseOpponent">Соперница · ${R.featuredOpponent(settings.opponent).name}</button></div>
       <div class="field ai-only"><label>Сложность</label><select id="clubLevel" class="club-select" aria-label="Сложность">${R.levels.map((name, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '. ' + name + '</option>').join('')}</select></div>
       <div class="field"><label>Время на партию</label>${segHtml('timer', [[0, 'Без часов'], [5, '5 мин'], [10, '10 мин']], L.timer)}</div>
       <div class="field"><label>Доска</label>${themeHtml(settings.theme)}</div>
@@ -396,7 +396,7 @@
     delete $('#clubFrame').dataset.state;
     const human = o.color === 'r' ? (Math.random() < .5 ? 0 : 1) : (o.color === 'b' ? 1 : 0);
     G = { mode: o.mode, human, level: o.level, timer: +o.timer || 0, clocks: [(+o.timer || 0) * 60000, (+o.timer || 0) * 60000], moves: [], over: null,
-      opponent: R.opponent(o.opponent || settings.opponent).id, started: Date.now(), chat: [] };
+      opponent: R.featuredOpponent(o.opponent || settings.opponent).id, started: Date.now(), chat: [] };
     if (o.fen) { G.fen = o.fen; G.quest = o.quest; G.help = 0; }
     chess = new C(); if (o.fen) chess.load(o.fen); selected = -1; hint = null; promoMoves = null; hidePromo();
     flipped = G.mode === 'ai' && human === 1;
@@ -745,9 +745,10 @@
   const clubRewardsKey = 'cq.club.rewards.v1';
   const clubHistoryKey = 'cq.club.history.v1';
   const clubPositionKey = 'cq.club.video-position.v1';
-  const wardrobes = ['Клубный вечер', 'Вечерний приём', 'Турнир', 'У бассейна'];
-  const portrait = (profile, outfit = settings.wardrobe?.[profile.id] ?? 3) =>
-    '<img class="club-portrait" alt="' + profile.name + '" src="club/' + profile.id + '-' + outfit + '.webp" decoding="async">';
+  const portrait = profile => {
+    const asset = profile.index < R.featured.length ? 'portrait' : '3';
+    return '<img class="club-portrait" alt="' + profile.name + '" src="club/' + profile.id + '-' + asset + '.webp" decoding="async">';
+  };
   const rewards = () => load(clubRewardsKey) || {};
   const history = () => load(clubHistoryKey) || [];
 
@@ -853,11 +854,10 @@
     if (!active) { releaseVideo($('#clubFrame')); return; }
     const profile = R.opponent(G.opponent);
     const face = $('#clubOpponent');
-    const outfit = settings.wardrobe?.[profile.id] ?? 3;
-    const portraitState = profile.id + ':' + outfit;
+    const portraitState = profile.id;
     if (face.dataset.state !== portraitState) {
       face.dataset.state = portraitState;
-      face.innerHTML = portrait(profile, outfit) + '<figcaption>' + profile.name + '</figcaption>';
+      face.innerHTML = portrait(profile) + '<figcaption>' + profile.name + '</figcaption>';
     }
     const frame = $('#clubFrame');
     const unlocked = !!G.over && R.isWin(G, G.over);
@@ -889,26 +889,19 @@
   }
 
   function openClub(back = closeModal) {
-    openModal('<h2>Соперницы</h2><div class="club-grid">' + R.roster.map(profile =>
+    openModal('<h2>Соперницы</h2><div class="club-grid">' + R.featured.map(profile =>
       '<button class="club-card" data-opponent="' + profile.id + '">' + portrait(profile) + '<b>' + profile.name +
       '</b><small>' + profile.level + ' · ' + LEVELS[profile.level] + '</small></button>').join('') +
       '</div><div class="actions"><button class="btn glass small" id="clubBack">Назад</button></div>', true);
     $('#clubBack').onclick = back;
-    sheet.querySelectorAll('[data-opponent]').forEach(button => { button.onclick = () => openWardrobe(R.opponent(button.dataset.opponent), back); });
+    sheet.querySelectorAll('[data-opponent]').forEach(button => { button.onclick = () => openFeaturedOpponent(R.opponent(button.dataset.opponent), back); });
   }
 
-  function openWardrobe(profile, back) {
-    openModal('<h2>' + profile.name + ' · Гардероб</h2><div class="club-grid">' + wardrobes.map((name, i) =>
-      '<button class="club-card" data-outfit="' + i + '" aria-pressed="' + (i === (settings.wardrobe?.[profile.id] ?? 3)) +
-      '">' + portrait(profile, i) + '<b>' + name + '</b></button>').join('') + '</div><p class="result-sub">' + profile.greeting +
-      '</p><div class="actions"><button class="btn gold" id="clubChoose">Выбрать соперницу</button><button class="btn glass small" id="clubBack">К соперницам</button></div>', true);
-    sheet.querySelectorAll('[data-outfit]').forEach(button => {
-      button.onclick = () => {
-        settings.wardrobe = { ...settings.wardrobe, [profile.id]: Number(button.dataset.outfit) };
-        saveSettings();
-        openWardrobe(profile, back);
-      };
-    });
+  function openFeaturedOpponent(profile, back) {
+    openModal('<h2>' + profile.name + '</h2><div class="club-featured-portrait">' + portrait(profile) + '</div>' +
+      '<p class="result-sub">' + profile.greeting + '</p><div class="actions">' +
+      '<button class="btn gold" id="clubChoose">Выбрать соперницу</button>' +
+      '<button class="btn glass small" id="clubBack">К соперницам</button></div>', true);
     $('#clubChoose').onclick = () => {
       settings.opponent = profile.id;
       settings.last.level = profile.level;

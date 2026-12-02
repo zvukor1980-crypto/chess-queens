@@ -14,7 +14,9 @@
     ['keiko', 'Кэйко', 'Простые ходы часто самые трудные.', 'Тонкая идея.', 'Сначала безопасность короля.', 'Чистая победа. Спасибо за партию.', 'Спасибо за серьёзное сопротивление.'],
     ['beatriz', 'Беатрис', 'У каждой фигуры сегодня будет работа.', 'Так держать. Темп важен.', 'Король тоже в игре!', 'Ваши фигуры сыграли как команда.', 'Мы ещё встретимся за доской.']
   ].map(([id, name, greeting, move, check, lost, won], index) => ({ id, name, greeting, move, check, lost, won, index, level: String(index + 1) }));
+  const featured = roster.slice(0, 6);
   const opponent = id => roster.find(p => p.id === id) || roster[0];
+  const featuredOpponent = id => featured.find(p => p.id === id) || featured[0];
   const isWin = (game, result) => game.mode === 'ai' && result.reason !== 'resign' &&
     result.result === (game.human === 0 ? 'w' : 'b');
 
@@ -72,5 +74,5 @@
   };
   // Each opponent can override the shared owner-supplied reward in the future.
   const videoKey = id => ({})[id] || '8467_360p.mp4';
-  window.RoyalClub = { levels, roster, opponent, isWin, videos, videoKey };
+  window.RoyalClub = { levels, roster, featured, featuredOpponent, opponent, isWin, videos, videoKey };
 })();
