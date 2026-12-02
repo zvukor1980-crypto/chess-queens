@@ -1,5 +1,5 @@
 const PREFIX = 'cq-' + encodeURIComponent(self.registration.scope) + '-';
-const CACHE = PREFIX + 'v8-royal-club';
+const CACHE = PREFIX + 'v9-royal-club';
 const portraits = ['aida','amara','mina','astrid','lucia','tara','samira','erin','keiko','beatriz']
   .flatMap(id => [0,1,2,3].map(outfit => './club/' + id + '-' + outfit + '.webp'));
 const ASSETS = ['./', './index.html', './style.css', './v2.css', './v3.css', './royal-club.css', './pieces.js',

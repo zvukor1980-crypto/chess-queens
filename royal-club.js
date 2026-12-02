@@ -26,15 +26,49 @@
       open.onsuccess = () => {
         const db = open.result;
         const tx = db.transaction('videos', mode);
-        const request = action(tx.objectStore('videos'));
-        tx.oncomplete = () => { db.close(); resolve(request.result); };
+        const result = action(tx.objectStore('videos'));
+        tx.oncomplete = () => { db.close(); resolve(result()); };
         tx.onabort = () => { db.close(); reject(tx.error); };
       };
     });
   }
+  const chunkSize = 4 * 1024 * 1024;
+  const chunkKey = (key, index) => [key, index];
   const videos = {
-    read: key => media('readonly', store => store.get(key)),
-    write: (key, file) => media('readwrite', store => store.put(file, key))
+    read(key) {
+      return media('readonly', store => {
+        const request = store.get(key);
+        const parts = [];
+        let value;
+        request.onsuccess = () => {
+          value = request.result;
+          if (!value || value instanceof Blob) return;
+          for (let index = 0; index < value.count; index++) {
+            const part = store.get(chunkKey(key, index));
+            part.onsuccess = () => { parts[index] = part.result; };
+          }
+        };
+        return () => value && !(value instanceof Blob) && parts.length === value.count && parts.every(part => part instanceof ArrayBuffer)
+          ? new Blob(parts, { type: value.type }) : value instanceof Blob ? value : undefined;
+      });
+    },
+    async write(key, file) {
+      // Storing File/Blob directly can fail in WebKit. Keep byte chunks in a single atomic transaction.
+      const parts = [];
+      for (let offset = 0; offset < file.size; offset += chunkSize) {
+        parts.push(await file.slice(offset, offset + chunkSize).arrayBuffer());
+      }
+      return media('readwrite', store => {
+        const previous = store.get(key);
+        previous.onsuccess = () => {
+          const oldCount = previous.result?.count || 0;
+          for (let index = parts.length; index < oldCount; index++) store.delete(chunkKey(key, index));
+          store.put({ count: parts.length, type: file.type || 'video/mp4' }, key);
+          for (let index = 0; index < parts.length; index++) store.put(parts[index], chunkKey(key, index));
+        };
+        return () => undefined;
+      });
+    }
   };
   // Each opponent can override the shared owner-supplied reward in the future.
   const videoKey = id => ({})[id] || '8467_360p.mp4';
