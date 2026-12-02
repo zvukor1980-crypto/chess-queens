@@ -749,8 +749,13 @@
   const clubRewardsKey = 'cq.club.rewards.v1';
   const clubHistoryKey = 'cq.club.history.v1';
   const clubPositionKey = 'cq.club.video-position.v1';
-  const portrait = profile => {
-    const asset = profile.index < R.featured.length ? 'portrait' : '3';
+  const clubLooks = ['portrait','0','1','2','3'];
+  const clubLook = profile => {
+    const value = settings.clubLooks?.[profile.id];
+    return clubLooks.includes(value) ? value : (profile.index < R.featured.length ? 'portrait' : '3');
+  };
+  const portrait = (profile, look = clubLook(profile)) => {
+    const asset = clubLooks.includes(look) ? look : clubLook(profile);
     return '<img class="club-portrait" alt="' + profile.name + '" src="club/' + profile.id + '-' + asset + '.webp" decoding="async">';
   };
   const rewards = () => load(clubRewardsKey) || {};
@@ -773,7 +778,7 @@
     releaseVideo(frame);
     frame.innerHTML = unlocked
       ? '<div class="club-frame-content"><span>Видеонаграда</span><button type="button">▶ Открыть видео</button></div>'
-      : '<div class="club-frame-content"><b class="club-lock" aria-hidden="true">♙</b><span>🔒 Награда за победу</span></div>';
+      : '<div class="club-frame-content"><b class="club-lock" aria-hidden="true">♛</b><span>Видеонаграда</span><small>Откроется после победы</small></div>';
     if (unlocked) frame.querySelector('button').onclick = () => openVideo(frame, profile);
   }
 
@@ -883,10 +888,10 @@
     if (!active) { releaseVideo($('#clubFrame')); return; }
     const profile = R.opponent(G.opponent);
     const face = $('#clubOpponent');
-    const portraitState = profile.id;
+    const portraitState = profile.id + ':' + clubLook(profile) + ':' + G.level;
     if (face.dataset.state !== portraitState) {
       face.dataset.state = portraitState;
-      face.innerHTML = portrait(profile) + '<figcaption>' + profile.name + '</figcaption>';
+      face.innerHTML = portrait(profile) + '<figcaption>' + profile.name + '<small>Уровень ' + G.level + ' · Royal Club</small></figcaption>';
     }
     const frame = $('#clubFrame');
     const unlocked = !!G.over && R.isWin(G, G.over);
@@ -928,9 +933,19 @@
 
   function openFeaturedOpponent(profile, back) {
     openModal('<h2>' + profile.name + '</h2><div class="club-featured-portrait">' + portrait(profile) + '</div>' +
-      '<p class="result-sub">' + profile.greeting + '</p><div class="actions">' +
+      '<p class="result-sub">' + profile.greeting + '</p><div class="field"><label>Выберите образ</label><div class="club-looks">' +
+      clubLooks.map((look, i) => '<button type="button" class="club-look" data-look="' + look + '" aria-pressed="' + (clubLook(profile) === look) + '"><img src="club/' + profile.id + '-' + look + '.webp" alt="" loading="lazy">' + (i ? 'Образ ' + i : 'Портрет') + '</button>').join('') +
+      '</div></div><div class="actions">' +
       '<button class="btn gold" id="clubChoose">Выбрать соперницу</button>' +
       '<button class="btn glass small" id="clubBack">К соперницам</button></div>', true);
+    sheet.querySelectorAll('[data-look]').forEach(button => {
+      button.onclick = () => {
+        settings.clubLooks = { ...(settings.clubLooks || {}), [profile.id]: button.dataset.look };
+        saveSettings();
+        sheet.querySelector('.club-featured-portrait').innerHTML = portrait(profile);
+        sheet.querySelectorAll('[data-look]').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+      };
+    });
     $('#clubChoose').onclick = () => {
       settings.opponent = profile.id;
       settings.last.level = profile.level;
