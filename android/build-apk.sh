@@ -4,8 +4,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ASSETS="$ROOT/android/app/src/main/assets"
 RES="$ROOT/android/app/src/main/res/drawable"
 mkdir -p "$ASSETS/icons" "$RES"
-cp "$ROOT"/{index.html,style.css,v2.css,v3.css,pieces.js,chess.js,engine.js,engine-worker.js,audio.js,app.js,service-worker.js,manifest.webmanifest} "$ASSETS/"
-cp "$ROOT"/icons/*.png "$ASSETS/icons/"
+node "$ROOT/tools/stage-web.cjs" android/app/src/main/assets
+
 cp "$ROOT/icons/icon-192.png" "$RES/chess_queens_icon.png"
 gradle -p "$ROOT/android" :app:assembleDebug
 mkdir -p "$ROOT/build"

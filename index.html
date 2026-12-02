@@ -6,16 +6,17 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Шахматы Королев">
-<meta name="theme-color" content="#170a2b">
+<meta name="apple-mobile-web-app-title" content="SexyChess 2.0">
+<meta name="theme-color" content="#091911">
 <meta name="format-detection" content="telephone=no">
-<title>Шахматы Королев</title>
+<title>SexyChess 2.0</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/favicon-32.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="v2.css">
 <link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="royal-club.css">
 </head>
 <body>
 <div id="bg"><div class="orb sun"></div><div class="orb moon"></div><div class="stars"></div></div>
@@ -24,8 +25,8 @@
 <section id="start" class="screen active">
   <div class="start-inner">
     <div class="logo-crown">♛</div>
-    <h1 class="title">Шахматы<br><span>Королев</span></h1>
-    <p class="subtitle">Свет ☀ против Тьмы ☾</p>
+    <h1 class="title">SexyChess<br><span>Royal Club</span></h1>
+    <p class="subtitle">Шахматный клуб</p>
     <div class="hero">
       <div class="hero-glow l"></div><div class="hero-glow d"></div>
       <div class="hero-piece hp1" id="heroL"></div>
@@ -39,6 +40,8 @@
       <button class="btn primary" id="btnNew">♛ Новая игра</button>
       <div class="v2duo"><button class="btn glass" id="btnPuzzle">🧩 Задача дня</button><button class="btn glass" id="btnHall">👑 Зал славы</button></div>
       <div class="v2hall" id="v2hall"></div>
+      <div class="v2duo"><button class="btn glass" id="btnClub">Соперницы</button><button class="btn glass" id="btnRewards">Награды</button></div>
+      <button class="btn glass" id="btnClubHistory">История клуба</button>
       <button class="btn glass" id="btnSettingsStart">⚙ Настройки</button>
     </div>
   </div>
@@ -48,9 +51,13 @@
 <section id="game" class="screen">
   <header class="topbar">
     <button class="icon-btn" id="btnMenu" aria-label="Меню">☰</button>
-    <div class="top-title"><b>Шахматы Королев</b><small id="modeLabel"></small></div>
+    <div class="top-title"><b>SexyChess 2.0</b><small id="modeLabel"></small></div>
     <button class="icon-btn" id="btnSound" aria-label="Звук">🔊</button>
   </header>
+  <section id="royalTop" class="hidden" aria-label="Соперница и видеонаграда">
+    <figure class="club-opponent" id="clubOpponent"></figure>
+    <div id="clubFrame"></div>
+  </section>
   <div class="panel" id="panelTop">
     <div class="avatar"></div>
     <div class="pinfo"><div class="pname"></div><div class="tray"></div></div>
@@ -77,6 +84,10 @@
   <nav class="controls">
     <button id="btnUndo"><i>↶</i><span>Отменить</span></button>
     <button id="btnHint"><i>💡</i><span>Подсказка</span></button>
+    <button id="btnChat"><i>✉</i><span>Чат</span></button>
+    <button id="btnSave"><i>⇩</i><span>Сохранить</span></button>
+    <button id="btnResign"><i>⚑</i><span>Сдаться</span></button>
+    <button id="btnHome"><i>⌂</i><span>Меню</span></button>
     <button id="btnFlip"><i>⇅</i><span>Перевернуть</span></button>
     <button id="btnSettings"><i>⚙</i><span>Настройки</span></button>
   </nav>
@@ -90,6 +101,8 @@
 <script src="chess.js"></script>
 <script src="engine.js"></script>
 <script src="audio.js"></script>
+<script src="royal-club.js"></script>
+<script src="royal-engine.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

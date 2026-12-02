@@ -2,3 +2,13 @@ screenshots/
 tests/
 make_icons.py
 node_modules
+
+/www/
+/build/
+/android/.gradle/
+/android/app/build/
+/android/app/src/main/assets/
+/android/app/src/main/res/drawable/chess_queens_icon.png
+*.mp4
+shots/royal-*.png
+shots/mobile-game-390x844.png

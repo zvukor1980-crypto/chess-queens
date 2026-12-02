@@ -1,0 +1,25 @@
+name: Royal Club iOS simulator
+on:
+  push:
+    branches: [codex/sexychess-royal-club]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/stage-web.cjs
+      - run: npx cap sync ios
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - run: ditto -c -k --keepParent build/ios/Build/Products/Debug-iphonesimulator/App.app build/RoyalClub-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoyalClub-iOS-Simulator
+          path: build/RoyalClub-iOS-Simulator.zip

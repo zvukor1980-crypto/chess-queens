@@ -1,0 +1,79 @@
+:root { --club-gold:#f2d59a; --club-ink:#091911; }
+body { background:var(--club-ink); color:#fff3db; }
+#bg { background:linear-gradient(160deg,#061711d9,#10231cd1 52%,#290e1beb), url("club/room.webp") center/cover; }
+#bg > * { display:none; }
+#start .hero { min-height:172px; border:1px solid #c29b59; border-radius:18px; background:linear-gradient(0deg,#092118d4,transparent),url("club/room.webp") center 58%/cover; box-shadow:0 12px 36px #020b07b0; }
+#start .hero-glow { display:none; }
+#start .title, #start .title span { font-family:Georgia,serif; color:var(--club-gold); -webkit-text-fill-color:var(--club-gold); text-shadow:0 3px 22px #121009; }
+#start .subtitle { color:#d7c7a7; letter-spacing:.23em; text-transform:uppercase; }
+#game .panel, #game .history, #game .controls, #sheet { background:#0b231b; border-color:#a7824c; color:#fff2d8; }
+#game .topbar, #game .top-title, #game .top-title small { color:#fff0cf; }
+#game .board-wrap { background:linear-gradient(145deg,#eed19a,#80501e 30%,#d1a15e 67%,#634420); }
+#board.theme-club .sq.l { background:linear-gradient(145deg,#eee2c8,#cebb99); }
+#board.theme-club .sq.d { background:linear-gradient(145deg,#3b6955,#214538); }
+#board.theme-club .coord { color:#201d15; }
+#board.theme-club .sq.d .coord { color:#fbe8bd; }
+#royalTop { width:100%; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.2fr); align-items:stretch; gap:8px; margin:0 0 6px; }
+#royalTop.hidden { display:none; }
+.club-portrait { display:block; width:100%; aspect-ratio:1; object-fit:cover; object-position:center 38%; border:1px solid #bd975a; border-radius:9px; }
+#royalTop .club-portrait { aspect-ratio:auto; height:100%; min-height:0; position:absolute; inset:0; }
+.club-opponent { position:relative; margin:0; overflow:hidden; border-radius:9px; min-width:0; }
+.club-opponent figcaption { position:absolute; inset:auto 0 0; padding:19px 5px 5px; background:linear-gradient(transparent,#07150ff5); color:#fff3d3; text-align:center; font-size:clamp(11px,3vw,15px); font-weight:bold; }
+#clubFrame,.club-gallery-frame { position:relative; min-width:0; width:100%; aspect-ratio:16/9; overflow:hidden; box-sizing:border-box; background:radial-gradient(ellipse,#244436,#0a1a13 74%); border:3px double #f1c477; border-radius:10px; box-shadow:0 0 0 1px #68461e,inset 0 0 15px #050b08,0 5px 16px #050c0a88; }
+.club-frame-content { position:absolute; inset:0; display:grid; place-content:center; text-align:center; gap:4px; color:var(--club-gold); padding:6px; }
+.club-frame-content span { font-weight:700; font-size:clamp(12px,3vw,17px); }
+.club-frame-content small { color:#ebd9b3; }
+.club-lock { font-size:clamp(17px,6vw,32px); font-weight:400; }
+.club-frame-content button { font:inherit; min-height:44px; border-radius:8px; border:1px solid #c49d57; background:#1c3529; color:#fff0d0; padding:5px 12px; cursor:pointer; }
+.club-video { position:absolute; inset:0; width:100%; height:100%; background:#050806; }
+.club-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.club-card { color:#fff1d0; background:#1a372a; border:1px solid #92723e; border-radius:10px; text-align:left; padding:7px; cursor:pointer; }
+.club-card b,.club-card small { display:block; padding:3px 1px 0; }
+.club-card[aria-pressed=true] { border:2px solid #ffe3a0; }
+.club-chat { max-height:40vh; overflow:auto; }
+.club-chat p { margin:7px 0; padding:8px; border-radius:8px; background:#1a372a; overflow-wrap:anywhere; }
+.club-chat p.user { background:#442138; }
+.club-input,.club-select { min-height:44px; width:100%; padding:6px; background:#0b1e16; color:#fff1d0; border:1px solid #a88d5f; border-radius:8px; font:inherit; }
+.club-list { display:grid; gap:6px; }
+.club-reward-won { animation:club-shine .65s ease-out; }
+@keyframes club-shine { from { box-shadow:0 0 24px #ffe4a2; } }
+@media (prefers-reduced-motion:reduce) { .club-reward-won { animation:none; } }
+#game { justify-content:flex-start; overflow-y:auto; overflow-x:hidden; --bs:min(calc(100vw - 24px - var(--sal) - var(--sar)),440px,calc(100dvh - 180px - var(--sat) - var(--sab))); }
+#game .board-wrap { margin:8px 0; }
+#game #royalTop { width:var(--bs); flex:none; }
+#game .panel { height:41px; }
+#game .avatar { width:30px; height:30px; }
+#game .history { height:28px; }
+#game .controls { width:var(--bs); grid-template-columns:repeat(3,minmax(0,1fr)); background:transparent; }
+#game .controls button { min-height:44px; color:#f8e1b2; border:1px solid #8f7148; background:#102d21; box-shadow:none; }
+#game .topbar { width:var(--bs); }
+#game .top-title b { color:#f8e1b2; }
+#game .board-wrap::before { background:linear-gradient(145deg,#eacf97,#80501e,#d1a15e,#634420); box-shadow:0 8px 22px #09140eca; }
+.btn.primary { background:linear-gradient(125deg,#356148,#112f23); border:1px solid #a28052; box-shadow:0 8px 17px #091b13; }
+#start .v3quest { background:linear-gradient(125deg,#6c3445,#371829); border:1px solid #a07c53; }
+.btn.gold { background:linear-gradient(140deg,#fae1a4,#bf9355); box-shadow:none; }
+.club-fullscreen { position:absolute; right:4px; top:4px; width:44px; height:44px; border-radius:8px; background:#091812b8; color:#f4dfae; font-size:21px; }
+#clubReplay { margin:0 auto; width:min(100%,290px); display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); border:2px solid #b79657; }
+#clubReplay div { aspect-ratio:1; min-width:0; background:#e2d4ae; }
+#clubReplay div.dark { background:#3d6352; }
+#clubReplay svg { display:block; width:100%; height:100%; }
+@media (max-height:700px) {
+  #start { justify-content:safe center; }
+  #start .hero { min-height:116px; }
+}
+@media (max-height:730px) {
+  #game:has(#royalTop:not(.hidden)) .board-wrap { --bs:min(calc(100vw - 24px - var(--sal) - var(--sar)),440px,calc(100dvh - 272px - var(--sat) - var(--sab))); }
+}
+#sheet h2 { color:#f6dba3; background:none; -webkit-text-fill-color:currentColor; font-family:Georgia,serif; }
+#sheet .result-sub,#sheet .field label { color:#dfcfb1; }
+#sheet .btn.glass,#start .btn.glass { background:#15372a; color:#f6dfb5; border:1px solid #8b7047; box-shadow:none; }
+#sheet .menu-list button { background:#15372a; color:#f6dfb5; border-color:#8b7047; }
+#sheet .btn.gold { border:1px solid #f3dbad; }
+#game .theme-club { --frame:#a17c48; --frameGlow:#173e32; }
+.theme-club { --light:#e2d4b6; --dark:#325443; }
+@media (prefers-reduced-motion:reduce) {
+  #start .logo-crown, #game .piece, #game .clock { animation:none; transition:none; }
+}
+#game .controls { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#game .controls button span { max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+.club-low-motion #start .logo-crown,.club-low-motion #start .hero-piece,.club-low-motion #game .piece,.club-low-motion #game .clock { animation:none; transition:none; }

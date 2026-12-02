@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/android-chess-qa-20261122
+      - codex/sexychess-royal-club
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +42,9 @@ jobs:
           npm install --no-save --no-audit --no-fund puppeteer-core@24
           python3 -m http.server 6720 >/tmp/chess-queens-server.log 2>&1 &
           sleep 2
-          CHROME_BIN="$(command -v google-chrome || command -v chromium)" node tools/mobile-qa.cjs
+          export CHROME_BIN="$(command -v google-chrome || command -v chromium)"
+          node tools/mobile-qa.cjs
+          node tools/royal-qa.cjs
       - name: Build offline Android APK
         run: bash android/build-apk.sh
       - name: Upload installable APK
@@ -72,5 +75,6 @@ jobs:
           name: ChessQueens-QA-Screenshots
           path: |
             shots/mobile-game-390x844.png
+            shots/royal-*.png
             shots/android-apk-emulator.png
           if-no-files-found: warn
